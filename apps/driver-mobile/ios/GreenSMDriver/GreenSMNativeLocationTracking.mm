@@ -5,6 +5,7 @@
 
 static NSString *const kActiveSessionKey = @"green_sm_driver_active_location_session";
 static NSString *const kLocationDatabaseName = @"driver-location.sqlite";
+static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
 @interface GreenSMNativeLocationTracking () <CLLocationManagerDelegate>
 @property(nonatomic, strong) CLLocationManager *locationManager;
@@ -50,9 +51,7 @@ static NSString *const kLocationDatabaseName = @"driver-location.sqlite";
   NSString *state = self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped");
   NSString *reason = [state isEqualToString:@"degraded"]
     ? @"The app was interrupted; reopen the Driver app and restore the Online session."
-    : (authorization == kCLAuthorizationStatusDenied || authorization == kCLAuthorizationStatusRestricted
-       ? @"Location permission is denied or restricted."
-       : (self.locationManager.locationServicesEnabled ? @"" : @"Device location services are disabled."));
+    : (! [CLLocationManager locationServicesEnabled] ? @"Device location services are disabled." : @"");
 
   NSDictionary *status = @{
     @"state": state,
@@ -126,7 +125,7 @@ static NSString *const kLocationDatabaseName = @"driver-location.sqlite";
     reject(@"E_INVALID_SESSION", @"A non-empty authorized tracking session ID is required.", nil);
     return;
   }
-  if (!self.locationManager.locationServicesEnabled) {
+  if (![CLLocationManager locationServicesEnabled]) {
     reject(@"E_LOCATION_DISABLED", @"Enable device location services before going Online.", nil);
     return;
   }
@@ -245,7 +244,14 @@ static NSString *const kLocationDatabaseName = @"driver-location.sqlite";
   sqlite3 *database = [self openDatabase];
   if (database == NULL) return;
 
-  const char *sql = "INSERT INTO location_samples(session_id, latitude, longitude, accuracy_meters, speed_meters_per_second, heading_degrees, recorded_at) VALUES(?, ?, ?, ?, ?, ?, ?)";
+  sqlite3_stmt *prune = NULL;
+  if (sqlite3_prepare_v2(database, "DELETE FROM location_samples WHERE recorded_at_epoch_ms < ?", -1, &prune, NULL) == SQLITE_OK) {
+    sqlite3_bind_int64(prune, 1, (sqlite3_int64)(NSDate.date.timeIntervalSince1970 * 1000.0 - kQueueRetentionSeconds * 1000.0));
+    sqlite3_step(prune);
+  }
+  if (prune != NULL) sqlite3_finalize(prune);
+
+  const char *sql = "INSERT INTO location_samples(session_id, latitude, longitude, accuracy_meters, speed_meters_per_second, heading_degrees, recorded_at, recorded_at_epoch_ms) VALUES(?, ?, ?, ?, ?, ?, ?, ?)";
   sqlite3_stmt *statement = NULL;
   if (sqlite3_prepare_v2(database, sql, -1, &statement, NULL) == SQLITE_OK) {
     NSISO8601DateFormatter *formatter = [NSISO8601DateFormatter new];
@@ -257,6 +263,7 @@ static NSString *const kLocationDatabaseName = @"driver-location.sqlite";
     if (location.speed >= 0) sqlite3_bind_double(statement, 5, location.speed); else sqlite3_bind_null(statement, 5);
     if (location.course >= 0) sqlite3_bind_double(statement, 6, location.course); else sqlite3_bind_null(statement, 6);
     sqlite3_bind_text(statement, 7, recordedAt.UTF8String, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int64(statement, 8, (sqlite3_int64)(location.timestamp.timeIntervalSince1970 * 1000.0));
     sqlite3_step(statement);
   }
   if (statement != NULL) sqlite3_finalize(statement);
@@ -276,8 +283,10 @@ static NSString *const kLocationDatabaseName = @"driver-location.sqlite";
     "accuracy_meters REAL,"
     "speed_meters_per_second REAL,"
     "heading_degrees REAL,"
-    "recorded_at TEXT NOT NULL);"
-    "CREATE INDEX IF NOT EXISTS idx_location_samples_session_sequence ON location_samples(session_id, sequence);";
+    "recorded_at TEXT NOT NULL,"
+    "recorded_at_epoch_ms INTEGER NOT NULL DEFAULT 0);"
+    "CREATE INDEX IF NOT EXISTS idx_location_samples_session_sequence ON location_samples(session_id, sequence);"
+    "CREATE INDEX IF NOT EXISTS idx_location_samples_recorded_at ON location_samples(recorded_at_epoch_ms);";
   sqlite3_exec(database, schema, NULL, NULL, NULL);
   sqlite3_close(database);
 }
