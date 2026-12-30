@@ -1,20 +1,27 @@
 # Implementation Plan
 
 ## Phase 01 — Requirements and Architecture
-**Status:** Design baseline recorded; stakeholder sign-off and repository evidence remain tracked separately.
+**Status:** Initial requirements and architecture baseline recorded. Stakeholder sign-off and detailed workload/SLA approval remain open.
 
 ## Phase 02 — Project Foundation
 **Status:** In progress.
 
-1. Establish repository documentation and ADR baseline.
-2. Confirm monorepo layout and workspace/build tooling.
-3. Bootstrap backend service and automated tests.
-4. Bootstrap Passenger Web and Admin Web.
-5. Bootstrap React Native Driver App.
-6. Define native Android/iOS location integration boundaries.
-7. Establish database migrations and local infrastructure.
-8. Add CI, health checks, observability baseline, and smoke tests.
-9. Verify all application builds and update session handoff.
+### Completed with CI evidence
+1. Repository documentation, ADR baseline, and monorepo directory structure.
+2. Spring Boot 4.0.10 / Java 21 backend scaffold with Actuator and context-load test.
+3. Passenger Web and Admin Web React/TypeScript application shells.
+4. Backend CI verification passed.
+5. Passenger/Admin typecheck and production build passed.
+
+### In progress
+1. Confirm npm lockfile commits and reproducible dependency installation.
+2. Generate Maven Wrapper and verify it.
+3. Complete React Native 0.89.1 application foundation.
+4. Generate Android and iOS native projects.
+5. Implement and test native background-location module boundaries.
+6. Add PostgreSQL/PostGIS migrations and local infrastructure.
+7. Complete CI coverage, health checks, observability, and smoke tests.
+8. Verify builds and update session handoff.
 
 ## Phase 03 — Identity and Driver Management
 Implement authentication, authorization, passenger/driver profiles, driver verification, device and session management.
