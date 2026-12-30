@@ -52,9 +52,14 @@ class NativeLocationTrackingModule(
       return
     }
 
-    val activity = currentActivity as? PermissionAwareActivity
+    val activity = currentActivity
     if (activity == null || activity.isFinishing || activity.isDestroyed) {
       promise.reject("E_PERMISSION_ACTIVITY", "A visible activity is required to request location permission.")
+      return
+    }
+    val permissionActivity = activity as? PermissionAwareActivity
+    if (permissionActivity == null) {
+      promise.reject("E_PERMISSION_ACTIVITY", "The current activity cannot receive Android runtime permission results.")
       return
     }
 
@@ -64,7 +69,7 @@ class NativeLocationTrackingModule(
     }
 
     permissionPromise = promise
-    activity.requestPermissions(
+    permissionActivity.requestPermissions(
       arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
       LOCATION_PERMISSION_REQUEST,
       this,
