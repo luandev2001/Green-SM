@@ -14,7 +14,7 @@ on:
       - ".github/workflows/driver-mobile-ci.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: driver-mobile-ci-${{ github.ref }}
@@ -42,9 +42,24 @@ jobs:
       - name: Run unit tests
         run: npm test --prefix apps/driver-mobile -- --runInBand
 
-      - name: Commit generated lockfile
-        if: github.event_name == 'push'
+  commit-lockfile:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Generate and commit lockfile
         run: |
+          npm install --prefix apps/driver-mobile --no-audit --no-fund
           git add apps/driver-mobile/package-lock.json
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
