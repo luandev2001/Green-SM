@@ -30,7 +30,7 @@ Phase 02 — Project Foundation.
   - React Native 0.89.1 / React 19.3.0 shell.
   - Typed LocationTracking contract for future native modules.
   - Jest render test configuration.
-  - Generated Android project with Gradle wrapper 9.4.1, SDK 37, Build Tools 37.0.0, NDK 28.2.13676358, Kotlin 2.3.21.
+  - Generated Android project with Gradle wrapper 9.4.1, stable SDK 36, Build Tools 36.0.0, NDK 28.2.13676358, Kotlin 2.3.21.
   - Generated iOS Xcode project and CocoaPods Podfile.
   - iOS location permission usage descriptions are populated; actual location tracking service is not implemented.
 - Toolchain and lockfiles:
@@ -42,9 +42,10 @@ Phase 02 — Project Foundation.
 ## CI evidence
 - Backend CI run 4 completed SUCCESS using the committed Maven Wrapper.
 - Web CI passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Vite production builds.
-- Driver Mobile JS CI passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Jest render test.
+- Driver Mobile JS verification passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Jest render test.
 - Native bootstrap workflow run 3 completed SUCCESS and committed the Android/iOS project scaffolds.
-- Driver Mobile CI now includes Android Gradle assembleDebug and iOS Simulator Xcode build jobs; these native build results are pending.
+- Initial Android native build setup failed because SDK 37 was not available from the stable SDK repository; project and CI were aligned to SDK 36 / Build Tools 36.0.0.
+- Current Driver Mobile CI: JS verification passed; Android SDK package installation passed; Android Gradle build and iOS CocoaPods/Xcode build are still running.
 
 ## Verification limitations
 - No local checkout was performed in this environment.
@@ -54,7 +55,7 @@ Phase 02 — Project Foundation.
 - No runtime HTTP smoke test was performed against a deployed backend.
 
 ## Open risks and next work
-- Verify Android Gradle and iOS Xcode CI build jobs; resolve toolchain issues.
+- Verify Android Gradle assembleDebug and iOS Simulator Xcode build; resolve remaining toolchain issues.
 - Add Android foreground/background location permissions and foreground service only alongside the implemented user consent and lifecycle workflow.
 - Implement native location collection, permission handling, offline persistence, batch sync, and session revocation behind the typed TS contract.
 - Add PostgreSQL/PostGIS migrations and local infrastructure only after version/schema decisions.
