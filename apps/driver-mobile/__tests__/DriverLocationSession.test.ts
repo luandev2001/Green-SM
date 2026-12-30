@@ -54,11 +54,16 @@ describe('DriverLocationSessionManager', () => {
   it('serializes Online and Offline transitions', async () => {
     const tracking = createTracking();
     let releaseStart: (() => void) | undefined;
-    tracking.start.mockImplementation(() => new Promise<void>(resolve => { releaseStart = resolve; }));
+    let signalStartEntered: (() => void) | undefined;
+    const startEntered = new Promise<void>(resolve => { signalStartEntered = resolve; });
+    tracking.start.mockImplementation(() => new Promise<void>(resolve => {
+      releaseStart = resolve;
+      signalStartEntered?.();
+    }));
     const manager = new DriverLocationSessionManager(tracking);
     const online = manager.goOnline({sessionId: 'session-42', locationSharingAuthorized: true});
     const offline = manager.goOffline();
-    await Promise.resolve();
+    await startEntered;
     expect(tracking.stop).not.toHaveBeenCalled();
     releaseStart?.();
     await Promise.all([online, offline]);
