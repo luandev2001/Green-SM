@@ -18,7 +18,7 @@ on:
       - ".github/workflows/web-ci.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: web-ci-${{ github.ref }}
@@ -44,3 +44,14 @@ jobs:
         run: |
           npm run typecheck
           npm run build
+
+      - name: Commit generated lockfile
+        if: github.event_name == 'push'
+        run: |
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build(web): commit npm workspace lockfile"
+            git push
+          fi
