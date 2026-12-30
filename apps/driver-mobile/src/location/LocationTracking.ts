@@ -33,7 +33,7 @@ export interface LocationTrackingStatus {
 
 /**
  * Contract implemented by platform-native Android and iOS modules.
- * Collection must only start for an explicitly Online, authorized driver session.
+ * Collection must only start for an explicitly Online, authorized driver session with precise location access.
  * OS suspension, termination, permissions, and battery policy may interrupt tracking.
  */
 export interface LocationTracking {
