@@ -6,7 +6,7 @@ Phase 02 — Project Foundation.
 ## Confirmed decisions
 - Hybrid platform: Passenger Web, Admin Web, React Native Driver App with native Android/iOS background-location integration.
 - ADR-007 and ADR-009 are accepted.
-- Backend: Java 21 + Spring Boot 4.0.10 + Maven, accepted in ADR-010.
+- Backend: Java 21 + Spring Boot 4.0.10 + Maven 3.10.3 via Maven Wrapper 3.4.0, accepted in ADR-010.
 - Initial backend architecture: domain-oriented modular monolith.
 - Routing approach: hybrid self-hosted and external provider.
 
@@ -22,6 +22,7 @@ Phase 02 — Project Foundation.
   - GET /api/v1/system/ping.
   - Actuator health/readiness/liveness configuration.
   - Spring Boot context-load smoke test.
+  - Maven Wrapper 3.4.0 scripts and Maven 3.10.3 distribution pin with SHA-256/SHA-512 checksums.
 - Passenger Web and Admin Web:
   - React 19.3.1, TypeScript 7.1.2, Vite 8.4.5.
   - Shared root npm workspace and responsive application shells.
@@ -37,25 +38,21 @@ Phase 02 — Project Foundation.
   - Web and mobile CI use `npm ci`.
 
 ## CI evidence
-- Backend verification passed: Maven compile/test/package and one Spring context-load test passed.
+- Backend CI run 3 completed SUCCESS: Maven verification passed; Maven Wrapper 3.4.0 was generated, `./mvnw verify` passed, checksum lockdown passed, and wrapper files were committed.
 - Web CI passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Vite production builds.
 - Driver Mobile CI passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Jest render test.
+- Backend CI has been simplified to use the committed Maven Wrapper; a follow-up run is pending.
 - Earlier Web CI failure caused by an unresolved template identifier was fixed.
 - Earlier Driver Mobile CI failure caused by an unsupported StatusBar backgroundColor prop was fixed.
-- Maven Wrapper:
-  - Plugin 3.3.4 generated wrapper files and `./mvnw verify` passed.
-  - Checksum lockdown failed because plugin 3.3.4 does not expose that goal.
-  - Backend workflow corrected to Maven Wrapper Plugin 3.4.0 and Maven 3.10.3. The new generation/verification/checksum job is currently running.
 
 ## Verification limitations
 - No local checkout was performed in this environment.
 - Backend CI verified Maven compilation and tests, but no deployed runtime HTTP smoke test was performed.
 - No Android Gradle build, iOS Xcode build, emulator, simulator, or physical-device test has run.
 - No database, Redis, Kafka, routing provider, authentication, or business workflow has been implemented.
-- Maven Wrapper 3.4.0 checksum lockdown and commit are not yet verified.
 
 ## Open risks and next work
-- Confirm Maven Wrapper Plugin 3.4.0 generation, wrapper-based build, checksum lockdown, and commit.
+- Confirm the follow-up Backend CI run using the committed wrapper.
 - Generate native Android/iOS projects from the official React Native 0.89.1 template, then test native builds.
 - Implement native location collection, permission handling, offline persistence, batch sync, and session revocation.
 - Add PostgreSQL/PostGIS migrations and local infrastructure only after version/schema decisions.
@@ -63,4 +60,4 @@ Phase 02 — Project Foundation.
 - Define measurable workload profile for the 1M concurrent connection objective.
 
 ## Exact next task
-Verify the Maven Wrapper 3.4.0 CI run. Then generate Android/iOS native project structure from the React Native 0.89.1 template and integrate platform-specific background-location modules behind the existing TypeScript contract.
+Confirm backend CI passes using the committed Maven Wrapper. Then generate Android/iOS native project structure from the React Native 0.89.1 template and integrate platform-specific background-location modules behind the existing TypeScript contract.
