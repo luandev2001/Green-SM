@@ -23,38 +23,42 @@ class NativeLocationTrackingModule(
   override fun getName(): String = NAME
 
   override fun getStatus(promise: Promise) {
-    val granted = hasLocationPermission()
-    val preferences = context.getSharedPreferences(DriverLocationService.PREFERENCES, android.content.Context.MODE_PRIVATE)
-    val sessionId = preferences.getString(DriverLocationService.KEY_ACTIVE_SESSION, null)
-    val locationManager = context.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
-    val locationEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-      locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-    val state = when {
-      !granted -> "permission-required"
-      !locationEnabled && !sessionId.isNullOrBlank() -> "degraded"
-      DriverLocationService.isRunning -> "active"
-      !sessionId.isNullOrBlank() -> "degraded"
-      else -> "stopped"
+    try {
+      val granted = hasLocationPermission()
+      val preferences = context.getSharedPreferences(DriverLocationService.PREFERENCES, android.content.Context.MODE_PRIVATE)
+      val sessionId = preferences.getString(DriverLocationService.KEY_ACTIVE_SESSION, null)
+      val locationManager = context.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
+      val locationEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+        locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+      val state = when {
+        !granted -> "permission-required"
+        !locationEnabled && !sessionId.isNullOrBlank() -> "degraded"
+        DriverLocationService.isRunning -> "active"
+        !sessionId.isNullOrBlank() -> "degraded"
+        else -> "stopped"
+      }
+      val reason = when (state) {
+        "permission-required" -> "Location permission is not granted."
+        "degraded" -> if (!locationEnabled) "Device location services are disabled." else "The service was interrupted and must be restarted from the visible app."
+        else -> null
+      }
+      val database = LocationDatabase(context)
+      val lastRecordedAt = try {
+        database.latestRecordedAt()
+      } finally {
+        database.close()
+      }
+      promise.resolve(
+        JSONObject()
+          .put("state", state)
+          .put("permission", if (granted) "foreground" else "denied")
+          .put("lastRecordedAt", lastRecordedAt ?: JSONObject.NULL)
+          .put("reason", reason ?: JSONObject.NULL)
+          .toString(),
+      )
+    } catch (exception: RuntimeException) {
+      promise.reject("E_LOCATION_STATUS", "Unable to read native location tracking status.", exception)
     }
-    val reason = when (state) {
-      "permission-required" -> "Location permission is not granted."
-      "degraded" -> if (!locationEnabled) "Device location services are disabled." else "The service was interrupted and must be restarted from the visible app."
-      else -> null
-    }
-    val database = LocationDatabase(context)
-    val lastRecordedAt = try {
-      database.latestRecordedAt()
-    } finally {
-      database.close()
-    }
-    promise.resolve(
-      JSONObject()
-        .put("state", state)
-        .put("permission", if (granted) "foreground" else "denied")
-        .put("lastRecordedAt", lastRecordedAt ?: JSONObject.NULL)
-        .put("reason", reason ?: JSONObject.NULL)
-        .toString(),
-    )
   }
 
   override fun requestPermission(promise: Promise) {
