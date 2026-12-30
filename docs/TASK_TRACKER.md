@@ -13,7 +13,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires acceptance 
 | TASK-022 | Implement native GPS integration boundary | IN_PROGRESS | Typed TS contract and iOS permission descriptions defined; native location services, Android permissions, background modes, and physical-device behavior remain |
 | TASK-023 | Initialize database and migrations | TODO | PostgreSQL/PostGIS and Flyway proposed; schema ownership and version selection pending |
 | TASK-024 | Configure local infrastructure | TODO | Docker Compose baseline to be designed |
-| TASK-025 | Configure CI pipeline | IN_PROGRESS | Backend, web, and JS/mobile verification passed; Android Gradle and iOS Xcode build jobs added and pending |
+| TASK-025 | Configure CI pipeline | IN_PROGRESS | Backend, web, and JS/mobile verification passed; Android Gradle and iOS Xcode build jobs running |
 | TASK-026 | Define API conventions | TODO | REST, error envelope, versioning, auth, and realtime contracts |
 | TASK-027 | Add health checks and observability baseline | IN_PROGRESS | Actuator health/readiness/liveness config committed; backend CI passed; metrics/tracing/logging remain |
 | TASK-028 | Add foundation smoke tests | DONE | Backend context-load test, mobile render test/typecheck, and web typecheck/build passed |
@@ -24,5 +24,6 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires acceptance 
 - Web CI: exact Node 26.15.0 / npm 11.21.3 checks, `npm ci`, typecheck, and both Vite production builds passed.
 - Driver Mobile JS CI: exact Node/npm checks, `npm ci`, TypeScript typecheck, and Jest render test passed.
 - Native bootstrap workflow run 3: React Native Community CLI generated Android and iOS project scaffolds; generated directories and native project files were fetched back from GitHub.
-- Driver Mobile CI now includes Android `:app:assembleDebug` and iOS Simulator Xcode build jobs. Their results are pending.
+- Android SDK 37 package was not available in the stable SDK repository. Android build baseline was adjusted to SDK 36 / Build Tools 36.0.0; SDK package installation has now passed in the current CI run.
+- Android Gradle assembleDebug and iOS Simulator Xcode build are still running.
 - No physical-device background-location test has been run.
