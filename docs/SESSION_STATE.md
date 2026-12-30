@@ -24,7 +24,7 @@ Phase 02 — Project Foundation.
   - Spring Boot context-load smoke test.
 - Passenger Web and Admin Web:
   - React 19.3.1, TypeScript 7.1.2, Vite 8.4.5.
-  - Shared root npm workspace and initial responsive application shells.
+  - Shared root npm workspace and responsive application shells.
 - Driver Mobile:
   - React Native 0.89.1 / React 19.3.0 shell.
   - Typed LocationTracking contract for future native modules.
@@ -35,27 +35,26 @@ Phase 02 — Project Foundation.
 ## CI evidence
 - Backend CI run 1 completed SUCCESS. Maven verify and context-load test passed.
 - Web CI run 3 completed SUCCESS. Both web apps passed TypeScript typecheck and Vite production build.
-- Earlier Web CI run 1 failed because an unresolved template identifier was used in the footer; corrected, and run 3 passed.
-- Earlier Driver Mobile CI run 1 failed because React Native 0.89 StatusBar types do not accept the backgroundColor prop; that prop was removed.
-- Latest Driver Mobile CI and lockfile workflow results are pending.
-- Web and mobile CI workflows generate npm lockfiles and commit them through separate least-privilege jobs. Confirm the resulting lockfiles exist before treating dependency installation as reproducible.
+- Driver Mobile CI verification job completed SUCCESS. TypeScript typecheck and Jest render test passed.
+- Earlier Web CI failure caused by an unresolved template identifier was fixed.
+- Earlier Driver Mobile CI failure caused by an unsupported StatusBar backgroundColor prop was fixed.
+- Lockfile commit jobs encountered concurrent updates to branch dev. The workflows were updated to fetch/rebase and retry. Confirm both lockfiles are committed before treating dependency installation as reproducible.
 
 ## Verification limitations
 - No local checkout was performed in this environment.
 - Backend CI verified Maven compilation and tests, but no deployed runtime HTTP smoke test was performed.
 - No Android Gradle build, iOS Xcode build, emulator, simulator, or physical-device test has run.
 - No database, Redis, Kafka, routing provider, authentication, or business workflow has been implemented.
-- Maven Wrapper remains open; current backend CI installs Maven on the hosted runner.
+- Maven Wrapper has not yet been generated.
 
 ## Open risks and next work
-- Verify the latest Driver Mobile CI, fix any test/type errors, and confirm the mobile package lockfile.
-- Confirm root web package-lock.json has been committed.
+- Confirm root package-lock.json and apps/driver-mobile/package-lock.json are committed by CI.
 - Generate and verify Maven Wrapper.
 - Generate native Android/iOS projects from the official React Native 0.89.1 template, then test native builds.
 - Implement native location collection, permission handling, offline persistence, batch sync, and session revocation.
 - Add PostgreSQL/PostGIS migrations and local infrastructure only after version/schema decisions.
-- Define authentication before exposing business APIs.
+- Add authentication before any non-health business API is exposed.
 - Define measurable workload profile for the 1M concurrent connection objective.
 
 ## Exact next task
-Inspect the latest GitHub Actions runs and lockfile commits. Then generate the Android/iOS native project structure from the React Native 0.89.1 template and integrate platform-specific background-location modules behind the existing TypeScript contract.
+Verify both npm lockfile commits. Then generate Maven Wrapper and the Android/iOS native project structure from the React Native 0.89.1 template, and integrate platform-specific background-location modules behind the existing TypeScript contract.
