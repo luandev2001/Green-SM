@@ -1,7 +1,7 @@
 import NativeLocationTrackingModule from '../../specs/NativeLocationTracking';
 import type {DriverLocation, LocationPermission, LocationTracking, LocationTrackingStatus} from './LocationTracking';
 
-const permissions: readonly LocationPermission[] = ['not-determined', 'denied', 'foreground', 'background'];
+const permissions: readonly LocationPermission[] = ['not-determined', 'denied', 'foreground', 'background', 'approximate'];
 const trackingStates: readonly LocationTrackingStatus['state'][] = ['stopped', 'starting', 'active', 'degraded', 'permission-required', 'failed'];
 
 function parseNativeJson<T>(value: string, description: string): T {
