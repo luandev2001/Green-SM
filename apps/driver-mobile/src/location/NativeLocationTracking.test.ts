@@ -56,7 +56,7 @@ describe('nativeLocationTracking adapter', () => {
     nativeModule.getPendingBatch.mockResolvedValue('[{"latitude": "invalid"}]');
 
     await expect(nativeLocationTracking.getPendingBatch(10)).rejects.toThrow(
-      'Native location module returned an invalid pending location batch.',
+      'Native location module returned an invalid location batch.',
     );
   });
 
