@@ -1,7 +1,7 @@
 # Session State
 
 ## Current milestone
-Phase 02 — Project Foundation.
+Phase 02 — Project Foundation; native background-location implementation has started in parallel with the pending native CI validation.
 
 ## Confirmed decisions
 - Hybrid platform: Passenger Web, Admin Web, React Native Driver App with native Android/iOS background-location integration.
@@ -28,11 +28,16 @@ Phase 02 — Project Foundation.
   - Shared root npm workspace and responsive application shells.
 - Driver Mobile:
   - React Native 0.89.1 / React 19.3.0 shell.
-  - Typed LocationTracking contract for future native modules.
+  - Typed LocationTracking contract and React Native TurboModule Codegen specification.
+  - JavaScript adapter with runtime payload validation and focused Jest tests.
+  - Android Kotlin location foreground service using platform LocationManager, runtime permission handling, persistent notification with Go Offline action, and background callback thread.
+  - Android SQLite queue with global monotonic sequence, 15-minute retention, batches capped at 500, and explicit acknowledgement.
+  - iOS Core Location module with When In Use / Always permission flow, active-app start gate, location background mode, and SQLite queue protected by iOS file protection.
+  - iOS and Android native module registration and Codegen configuration.
   - Jest render test configuration.
   - Generated Android project with Gradle wrapper 9.4.1, stable SDK 36, Build Tools 36.0.0, NDK 28.2.13676358, Kotlin 2.3.21.
   - Generated iOS Xcode project and CocoaPods Podfile.
-  - iOS location permission usage descriptions are populated; actual location tracking service is not implemented.
+  - iOS location usage descriptions and location background mode are populated. Native collection code is committed but native build and physical-device behavior are not yet verified.
 - Toolchain and lockfiles:
   - `.nvmrc` pins Node 26.15.0.
   - npm 11.21.3 is declared in root and driver package manifests.
@@ -50,17 +55,19 @@ Phase 02 — Project Foundation.
 ## Verification limitations
 - No local checkout was performed in this environment.
 - No physical Android/iOS device test or background location lifecycle test has run.
-- Native Android and iOS projects have been generated but are not yet considered build-verified.
+- The newly added native location TurboModule, Kotlin service, Objective-C++ Core Location module, Codegen output, and SQLite linkage have not yet been confirmed by a fresh native build.
 - No database, Redis, Kafka, routing provider, authentication, or business workflow has been implemented.
 - No runtime HTTP smoke test was performed against a deployed backend.
 
 ## Open risks and next work
 - Verify Android Gradle assembleDebug and iOS Simulator Xcode build; resolve remaining toolchain issues.
-- Add Android foreground/background location permissions and foreground service only alongside the implemented user consent and lifecycle workflow.
-- Implement native location collection, permission handling, offline persistence, batch sync, and session revocation behind the typed TS contract.
+- Verify native Codegen and Android/iOS compilation, but do not block parallel implementation solely on CI status.
+- Connect Online/Offline to backend-issued session IDs and stop tracking on explicit Offline or session revocation.
+- Implement authenticated batch upload with idempotent server ingestion and acknowledgement after durable commit.
+- Test permissions, app suspension, process termination, reboot, offline buffering, and battery behavior on real devices.
 - Add PostgreSQL/PostGIS migrations and local infrastructure only after version/schema decisions.
 - Add authentication before any non-health business API is exposed.
 - Define measurable workload profile for the 1M concurrent connection objective.
 
 ## Exact next task
-Verify the Android and iOS native CI builds. Then implement the native background-location module design and test permission, Online/Offline, app suspension, process termination, offline buffering, and session revocation on real devices.
+Connect the native location boundary to the Driver Online/Offline lifecycle after defining authenticated session APIs; then implement idempotent batch upload and server acknowledgement. In parallel, validate native builds and run Android/iOS physical-device lifecycle tests. CI is evidence, not a phase gate during early development.
