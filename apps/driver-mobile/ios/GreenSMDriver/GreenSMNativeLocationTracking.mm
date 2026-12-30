@@ -15,6 +15,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 @property(nonatomic, assign) BOOL requestedAlwaysAuthorization;
 @property(nonatomic, assign) BOOL trackingActive;
 @property(nonatomic, copy, nullable) NSString *activeSessionId;
+@property(nonatomic) dispatch_queue_t databaseQueue;
 @end
 
 @implementation GreenSMNativeLocationTracking
@@ -36,6 +37,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
       });
     }
     _activeSessionId = [[NSUserDefaults standardUserDefaults] stringForKey:kActiveSessionKey];
+    _databaseQueue = dispatch_queue_create("com.greensm.driver.location-database", DISPATCH_QUEUE_SERIAL);
     [self prepareDatabase];
   }
   return self;
@@ -207,7 +209,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     }
     CLLocation *sample = location;
     NSString *session = [sessionId copy];
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+    dispatch_async(self.databaseQueue, ^{
       [self appendLocation:sample sessionId:session];
     });
   }
@@ -233,6 +235,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
   }
   if (prune != NULL) sqlite3_finalize(prune);
 
+  [self pruneExpiredSamplesInDatabase:database];
   int boundedLimit = (int)MAX(1, MIN(500, limit));
   const char *sql = "SELECT sequence, session_id, latitude, longitude, accuracy_meters, speed_meters_per_second, heading_degrees, recorded_at FROM location_samples ORDER BY sequence ASC LIMIT ?";
   sqlite3_stmt *statement = NULL;
@@ -338,9 +341,35 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     "recorded_at_epoch_ms INTEGER NOT NULL DEFAULT 0);"
     "CREATE INDEX IF NOT EXISTS idx_location_samples_session_sequence ON location_samples(session_id, sequence);";
   sqlite3_exec(database, schema, NULL, NULL, NULL);
-  sqlite3_exec(database, "ALTER TABLE location_samples ADD COLUMN recorded_at_epoch_ms INTEGER NOT NULL DEFAULT 0", NULL, NULL, NULL);
+
+  BOOL hasEpochColumn = NO;
+  sqlite3_stmt *columns = NULL;
+  if (sqlite3_prepare_v2(database, "PRAGMA table_info(location_samples)", -1, &columns, NULL) == SQLITE_OK) {
+    while (sqlite3_step(columns) == SQLITE_ROW) {
+      const char *columnName = (const char *)sqlite3_column_text(columns, 1);
+      if (columnName != NULL && strcmp(columnName, "recorded_at_epoch_ms") == 0) {
+        hasEpochColumn = YES;
+        break;
+      }
+    }
+  }
+  if (columns != NULL) sqlite3_finalize(columns);
+  if (!hasEpochColumn) {
+    sqlite3_exec(database, "ALTER TABLE location_samples ADD COLUMN recorded_at_epoch_ms INTEGER NOT NULL DEFAULT 0", NULL, NULL, NULL);
+    sqlite3_exec(database, "UPDATE location_samples SET recorded_at_epoch_ms = CAST(strftime('%s', recorded_at) AS INTEGER) * 1000 WHERE recorded_at_epoch_ms = 0", NULL, NULL, NULL);
+  }
   sqlite3_exec(database, "CREATE INDEX IF NOT EXISTS idx_location_samples_recorded_at ON location_samples(recorded_at_epoch_ms)", NULL, NULL, NULL);
   sqlite3_close(database);
+}
+
+- (void)pruneExpiredSamplesInDatabase:(sqlite3 *)database
+{
+  sqlite3_stmt *statement = NULL;
+  if (sqlite3_prepare_v2(database, "DELETE FROM location_samples WHERE recorded_at_epoch_ms < ?", -1, &statement, NULL) == SQLITE_OK) {
+    sqlite3_bind_int64(statement, 1, (sqlite3_int64)([NSDate date].timeIntervalSince1970 * 1000.0 - kQueueRetentionSeconds * 1000.0));
+    sqlite3_step(statement);
+  }
+  if (statement != NULL) sqlite3_finalize(statement);
 }
 
 - (sqlite3 *)openDatabase
@@ -355,6 +384,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     return NULL;
   }
   sqlite3_busy_timeout(database, 2500);
+  sqlite3_busy_timeout(database, 3000);
   [[NSFileManager defaultManager] setAttributes:@{NSFileProtectionKey: NSFileProtectionCompleteUntilFirstUserAuthentication}
                                     ofItemAtPath:databaseURL.path
                                            error:nil];
