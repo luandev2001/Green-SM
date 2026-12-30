@@ -55,14 +55,15 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     CLAuthorizationStatus authorization = self.locationManager.authorizationStatus;
     NSString *permission = [self permissionNameForStatus:authorization];
     BOOL permissionDenied = authorization == kCLAuthorizationStatusDenied || authorization == kCLAuthorizationStatusRestricted;
+    BOOL accuracyReduced = self.locationManager.accuracyAuthorization == CLAccuracyAuthorizationReducedAccuracy;
     BOOL locationDisabled = ![CLLocationManager locationServicesEnabled];
-    NSString *state = permissionDenied
+    NSString *state = (permissionDenied || accuracyReduced)
       ? @"permission-required"
       : ((locationDisabled && (self.trackingActive || self.activeSessionId.length > 0))
          ? @"degraded"
          : (self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped")));
     NSString *reason = [state isEqualToString:@"permission-required"]
-      ? @"Location permission is denied or restricted."
+      ? (accuracyReduced ? @"Precise location access is required for driver tracking." : @"Location permission is denied or restricted.")
       : ([state isEqualToString:@"degraded"]
          ? @"The app was interrupted; reopen the Driver app and restore the Online session."
          : (locationDisabled ? @"Device location services are disabled." : @""));
@@ -89,7 +90,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
     CLAuthorizationStatus status = self.locationManager.authorizationStatus;
     if (status == kCLAuthorizationStatusAuthorizedAlways) {
-      resolve(@"background");
+      [self resolveFullAccuracyPermission:resolve];
       return;
     }
     if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
@@ -123,7 +124,8 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 - (void)locationManagerDidChangeAuthorization:(CLLocationManager *)manager
 {
   CLAuthorizationStatus status = manager.authorizationStatus;
-  if (self.trackingActive && status != kCLAuthorizationStatusAuthorizedAlways) {
+  BOOL accuracyReduced = manager.accuracyAuthorization == CLAccuracyAuthorizationReducedAccuracy;
+  if (self.trackingActive && (status != kCLAuthorizationStatusAuthorizedAlways || accuracyReduced)) {
     [self.locationManager stopUpdatingLocation];
     self.locationManager.allowsBackgroundLocationUpdates = NO;
     self.locationManager.showsBackgroundLocationIndicator = NO;
@@ -142,12 +144,12 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     RCTPromiseResolveBlock resolve = self.permissionResolve;
     self.permissionResolve = nil;
     self.permissionReject = nil;
-    resolve(@"background");
+    [self resolveFullAccuracyPermission:resolve];
   } else if (status == kCLAuthorizationStatusAuthorizedWhenInUse && self.requestedAlwaysAuthorization) {
     RCTPromiseResolveBlock resolve = self.permissionResolve;
     self.permissionResolve = nil;
     self.permissionReject = nil;
-    resolve(@"foreground");
+    resolve(accuracyReduced ? @"approximate" : @"foreground");
   } else if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
     RCTPromiseResolveBlock resolve = self.permissionResolve;
     self.permissionResolve = nil;
@@ -173,6 +175,10 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     }
     if (self.locationManager.authorizationStatus != kCLAuthorizationStatusAuthorizedAlways) {
       reject(@"E_LOCATION_PERMISSION", @"Always location permission is required for background driver tracking.", nil);
+      return;
+    }
+    if (self.locationManager.accuracyAuthorization != CLAccuracyAuthorizationFullAccuracy) {
+      reject(@"E_LOCATION_PRECISION", @"Precise location access is required before going Online.", nil);
       return;
     }
 
@@ -391,8 +397,31 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
   return database;
 }
 
+- (void)resolveFullAccuracyPermission:(RCTPromiseResolveBlock)resolve
+{
+  if (@available(iOS 14.0, *)) {
+    if (self.locationManager.accuracyAuthorization == CLAccuracyAuthorizationFullAccuracy) {
+      resolve(@"background");
+      return;
+    }
+    [self.locationManager requestTemporaryFullAccuracyAuthorizationWithPurposeKey:@"DriverNavigation" completion:^(NSError * _Nullable error) {
+      dispatch_async(dispatch_get_main_queue(), ^{
+        resolve(self.locationManager.accuracyAuthorization == CLAccuracyAuthorizationFullAccuracy ? @"background" : @"approximate");
+      });
+    }];
+  } else {
+    resolve(@"background");
+  }
+}
+
 - (NSString *)permissionNameForStatus:(CLAuthorizationStatus)status
 {
+  if (@available(iOS 14.0, *)) {
+    if ((status == kCLAuthorizationStatusAuthorizedAlways || status == kCLAuthorizationStatusAuthorizedWhenInUse) &&
+        self.locationManager.accuracyAuthorization == CLAccuracyAuthorizationReducedAccuracy) {
+      return @"approximate";
+    }
+  }
   switch (status) {
     case kCLAuthorizationStatusAuthorizedAlways: return @"background";
     case kCLAuthorizationStatusAuthorizedWhenInUse: return @"foreground";
