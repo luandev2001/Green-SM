@@ -6,9 +6,9 @@ import type {
   LocationTrackingStatus,
 } from './LocationTracking';
 
-function parseNativeJson<T>(value: string, description: string): T {
+function parseNativeJson(value: string, description: string): unknown {
   try {
-    return JSON.parse(value) as T;
+    return JSON.parse(value) as unknown;
   } catch {
     throw new Error(`Native location module returned invalid ${description} JSON.`);
   }
@@ -21,19 +21,53 @@ const permissions: readonly LocationPermission[] = [
   'background',
 ];
 
+function isNullableFiniteNumber(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isFinite(value));
+}
+
+function isDriverLocation(value: unknown): value is DriverLocation {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const item = value as Record<string, unknown>;
+  return (
+    Number.isSafeInteger(item.sequence) &&
+    typeof item.sessionId === 'string' &&
+    item.sessionId.length > 0 &&
+    typeof item.latitude === 'number' &&
+    Number.isFinite(item.latitude) &&
+    item.latitude >= -90 &&
+    item.latitude <= 90 &&
+    typeof item.longitude === 'number' &&
+    Number.isFinite(item.longitude) &&
+    item.longitude >= -180 &&
+    item.longitude <= 180 &&
+    isNullableFiniteNumber(item.accuracyMeters) &&
+    isNullableFiniteNumber(item.speedMetersPerSecond) &&
+    isNullableFiniteNumber(item.headingDegrees) &&
+    typeof item.recordedAt === 'string'
+  );
+}
+
 export const nativeLocationTracking: LocationTracking = {
   async getStatus(): Promise<LocationTrackingStatus> {
-    const status = parseNativeJson<LocationTrackingStatus>(
+    const value = parseNativeJson(
       await NativeLocationTrackingModule.getStatus(),
       'tracking status',
     );
+    if (typeof value !== 'object' || value === null) {
+      throw new Error('Native location module returned an invalid tracking status.');
+    }
+    const status = value as Record<string, unknown>;
     if (
-      !['stopped', 'starting', 'active', 'degraded', 'permission-required', 'failed'].includes(status.state) ||
-      !permissions.includes(status.permission)
+      !['stopped', 'starting', 'active', 'degraded', 'permission-required', 'failed'].includes(String(status.state)) ||
+      !permissions.includes(status.permission as LocationPermission) ||
+      !(status.lastRecordedAt === null || typeof status.lastRecordedAt === 'string') ||
+      !(status.reason === null || typeof status.reason === 'string')
     ) {
       throw new Error('Native location module returned an unsupported tracking status.');
     }
-    return status;
+    return status as LocationTrackingStatus;
   },
 
   async requestPermission(): Promise<LocationPermission> {
@@ -59,10 +93,14 @@ export const nativeLocationTracking: LocationTracking = {
     if (!Number.isInteger(limit) || limit < 1) {
       throw new Error('Batch limit must be a positive integer.');
     }
-    return parseNativeJson<DriverLocation[]>(
+    const value = parseNativeJson(
       await NativeLocationTrackingModule.getPendingBatch(Math.min(limit, 500)),
       'pending location batch',
     );
+    if (!Array.isArray(value) || !value.every(isDriverLocation)) {
+      throw new Error('Native location module returned an invalid pending location batch.');
+    }
+    return value;
   },
 
   acknowledgeBatch(sequenceThrough: number): Promise<void> {
