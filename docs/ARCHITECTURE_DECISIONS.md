@@ -130,3 +130,66 @@ The module is additive. Disable Online availability integration and call `stop()
 
 ### Reconsideration triggers
 Revisit the implementation if physical-device testing shows unacceptable battery use, location gaps, queue loss, OEM incompatibility, App Store/Play policy constraints, or if a vetted third-party provider offers materially better reliability with acceptable licensing and data handling.
+
+
+## ADR-012 — PostgreSQL/PostGIS and Flyway for Transactional and Spatial Data
+**Status:** Proposed
+
+### Context
+The platform needs transactional driver availability sessions, atomic assignment, durable location history, spatial lookup, and auditable lifecycle state. Location writes are high-volume and sensitive, while Redis GEO is useful as a derived low-latency candidate index.
+
+### Proposed decision
+- Use PostgreSQL as the transactional source of truth.
+- Enable PostGIS for durable spatial columns and spatial indexing.
+- Use Flyway versioned SQL migrations as the schema change authority.
+- Keep driver latest location and append-only location history separate.
+- Treat Redis GEO as a derived index/cache that can be rebuilt from durable state; never use it as assignment authority.
+- Defer time partitioning until location volume, retention, and query patterns are measured.
+- Defer Kafka adoption until durable event delivery, replay, or consumer isolation is required by a concrete workflow.
+
+### Alternatives
+1. MongoDB as primary storage — not preferred for the initial platform because assignment, session, payment, and trip state require strong relational constraints and transactional coordination.
+2. PostgreSQL without PostGIS — possible, but would require more custom spatial behavior and less direct use of spatial indexes.
+3. PostgreSQL/PostGIS + Redis GEO — proposed because durable relational/spatial data and ephemeral candidate lookup have distinct responsibilities.
+
+### Consequences and risks
+- PostGIS extension, database image, JDBC driver, Flyway, and Spring Boot 4 compatibility versions must be verified before dependency selection.
+- Location history requires a retention, archival, deletion, and privacy policy.
+- High-volume write performance, index bloat, partitioning, and vacuum behavior must be benchmarked with representative data.
+- Redis index updates must be recoverable and idempotent; Redis is not a source of truth.
+
+### Security and operations
+Use least-privilege database roles, TLS where applicable, managed secrets, backups, restore tests, migration checks, audit, and sensitive-data access controls. Never log raw coordinates or credentials.
+
+### Migration and rollback
+Use forward-only Flyway migrations. For schema changes, prefer expand/contract and preserve backward compatibility during rolling deployments. Rollback is a corrective forward migration or deployment rollback compatible with the current schema.
+
+### Reconsideration triggers
+Reconsider if verified throughput, operational cost, spatial query needs, or managed-service constraints show that PostgreSQL/PostGIS is unsuitable.
+
+## ADR-013 — Server-Authoritative Driver Availability Sessions and Location Batch Ingestion
+**Status:** Proposed
+
+### Context
+Native mobile collection needs a server-issued session identifier, explicit Online/Offline lifecycle, device ownership, and a durable upload acknowledgement contract. The mobile queue must not be deleted until the server has committed the corresponding samples.
+
+### Proposed decision
+- The backend owns driver availability state and issues opaque tracking session IDs only to authenticated, eligible drivers and registered devices.
+- A driver Online action creates an availability session with an idempotency key and explicit consent version.
+- A driver Offline action ends the session and the app immediately calls native `stop()`.
+- Location batches are authenticated, session/device scoped, limited to 500 samples, and idempotent on `(trackingSessionId, sequence)`.
+- The server validates the entire batch and commits durable history before returning `acknowledgedThroughSequence`.
+- The mobile app calls native `acknowledgeBatch()` only after receiving that durable acknowledgement.
+- Normal Offline sessions may accept a bounded delayed-upload grace window for samples recorded before `endedAt`; security-revoked sessions must reject all further uploads.
+- Heartbeat and GPS ingestion are separate signals; missing GPS must not automatically imply a disconnected socket, and an open socket must not imply fresh GPS.
+
+### Alternatives
+1. Client-authoritative Online state — rejected because a client must not decide its own authorization or session validity.
+2. Upload directly to Redis GEO — rejected because Redis is not the durable transactional source of truth.
+3. Delete local samples after HTTP send — rejected because network success does not prove durable server commit.
+
+### Consequences and risks
+Authentication, device registration, session persistence, idempotency, sequence validation, and server-side retention must exist before the mobile uploader is enabled. A backend outage leaves samples in the bounded local queue; samples older than the retention window are intentionally discarded. The API contract is documented in `docs/API_SPECIFICATION.md` but is not implemented.
+
+### Reconsideration triggers
+Revisit if multi-device driver availability, background session renewal, offline durations, or legal retention requirements change the session and upload model.
