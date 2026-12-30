@@ -1,0 +1,51 @@
+name: Driver Native Project Bootstrap
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "infrastructure/scripts/bootstrap-driver-native.sh"
+      - ".github/workflows/driver-native-bootstrap.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pinned Node.js and npm
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Verify npm version
+        run: test "$(npm --version)" = "11.21.3"
+
+      - name: Generate native Android and iOS projects
+        run: bash infrastructure/scripts/bootstrap-driver-native.sh
+
+      - name: Commit native project files
+        run: |
+          git add apps/driver-mobile/android apps/driver-mobile/ios apps/driver-mobile/Gemfile apps/driver-mobile/.ruby-version apps/driver-mobile/.watchmanconfig apps/driver-mobile/react-native.config.js
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build(driver): generate native Android and iOS projects"
+            for attempt in 1 2 3; do
+              git fetch origin dev
+              git rebase origin/dev
+              if git push origin HEAD:dev; then
+                exit 0
+              fi
+              sleep 2
+            done
+            exit 1
+          fi
