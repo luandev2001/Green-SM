@@ -1,0 +1,319 @@
+#import "GreenSMNativeLocationTracking.h"
+
+#import <CoreLocation/CoreLocation.h>
+#import <sqlite3.h>
+
+static NSString *const kActiveSessionKey = @"green_sm_driver_active_location_session";
+static NSString *const kLocationDatabaseName = @"driver-location.sqlite";
+
+@interface GreenSMNativeLocationTracking () <CLLocationManagerDelegate>
+@property(nonatomic, strong) CLLocationManager *locationManager;
+@property(nonatomic, copy, nullable) RCTPromiseResolveBlock permissionResolve;
+@property(nonatomic, copy, nullable) RCTPromiseRejectBlock permissionReject;
+@property(nonatomic, assign) BOOL requestedAlwaysAuthorization;
+@property(nonatomic, assign) BOOL trackingActive;
+@property(nonatomic, copy, nullable) NSString *activeSessionId;
+@end
+
+@implementation GreenSMNativeLocationTracking
+
++ (NSString *)moduleName
+{
+  return @"NativeLocationTracking";
+}
+
+- (instancetype)init
+{
+  self = [super init];
+  if (self) {
+    _locationManager = [[CLLocationManager alloc] init];
+    _locationManager.delegate = self;
+    _locationManager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters;
+    _locationManager.distanceFilter = 10.0;
+    _locationManager.activityType = CLActivityTypeAutomotiveNavigation;
+    _locationManager.pausesLocationUpdatesAutomatically = NO;
+    _activeSessionId = [[NSUserDefaults standardUserDefaults] stringForKey:kActiveSessionKey];
+    [self prepareDatabase];
+  }
+  return self;
+}
+
+- (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:(const facebook::react::ObjCTurboModule::InitParams &)params
+{
+  return std::make_shared<facebook::react::NativeLocationTrackingSpecJSI>(params);
+}
+
+- (void)getStatus:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  CLAuthorizationStatus authorization = self.locationManager.authorizationStatus;
+  NSString *permission = [self permissionNameForStatus:authorization];
+  NSString *state = self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped");
+  NSString *reason = [state isEqualToString:@"degraded"]
+    ? @"The app was interrupted; reopen the Driver app and restore the Online session."
+    : (authorization == kCLAuthorizationStatusDenied || authorization == kCLAuthorizationStatusRestricted
+       ? @"Location permission is denied or restricted."
+       : (self.locationManager.locationServicesEnabled ? @"" : @"Device location services are disabled."));
+
+  NSDictionary *status = @{
+    @"state": state,
+    @"permission": permission,
+    @"lastRecordedAt": self.locationManager.location.timestamp
+      ? [[NSISO8601DateFormatter new] stringFromDate:self.locationManager.location.timestamp]
+      : (id)[NSNull null],
+    @"reason": reason.length > 0 ? reason : (id)[NSNull null]
+  };
+  resolve([self jsonStringFromObject:status]);
+}
+
+- (void)requestPermission:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  if (self.permissionResolve != nil) {
+    reject(@"E_PERMISSION_IN_PROGRESS", @"A location permission request is already in progress.", nil);
+    return;
+  }
+
+  CLAuthorizationStatus status = self.locationManager.authorizationStatus;
+  if (status == kCLAuthorizationStatusAuthorizedAlways) {
+    resolve(@"background");
+    return;
+  }
+  if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
+    resolve(@"denied");
+    return;
+  }
+
+  self.permissionResolve = resolve;
+  self.permissionReject = reject;
+  self.requestedAlwaysAuthorization = NO;
+
+  if (status == kCLAuthorizationStatusNotDetermined) {
+    [self.locationManager requestWhenInUseAuthorization];
+  } else if (status == kCLAuthorizationStatusAuthorizedWhenInUse) {
+    self.requestedAlwaysAuthorization = YES;
+    [self.locationManager requestAlwaysAuthorization];
+  }
+}
+
+- (void)locationManagerDidChangeAuthorization:(CLLocationManager *)manager
+{
+  if (self.permissionResolve == nil) {
+    return;
+  }
+
+  CLAuthorizationStatus status = manager.authorizationStatus;
+  if (status == kCLAuthorizationStatusAuthorizedWhenInUse && !self.requestedAlwaysAuthorization) {
+    self.requestedAlwaysAuthorization = YES;
+    [manager requestAlwaysAuthorization];
+    return;
+  }
+
+  if (status == kCLAuthorizationStatusAuthorizedAlways) {
+    RCTPromiseResolveBlock resolve = self.permissionResolve;
+    self.permissionResolve = nil;
+    self.permissionReject = nil;
+    resolve(@"background");
+  } else if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
+    RCTPromiseResolveBlock resolve = self.permissionResolve;
+    self.permissionResolve = nil;
+    self.permissionReject = nil;
+    resolve(@"denied");
+  }
+}
+
+- (void)start:(NSString *)sessionId resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  if (sessionId.length == 0) {
+    reject(@"E_INVALID_SESSION", @"A non-empty authorized tracking session ID is required.", nil);
+    return;
+  }
+  if (!self.locationManager.locationServicesEnabled) {
+    reject(@"E_LOCATION_DISABLED", @"Enable device location services before going Online.", nil);
+    return;
+  }
+  if (self.locationManager.authorizationStatus != kCLAuthorizationStatusAuthorizedAlways) {
+    reject(@"E_LOCATION_PERMISSION", @"Always location permission is required for background driver tracking.", nil);
+    return;
+  }
+
+  self.activeSessionId = sessionId;
+  [[NSUserDefaults standardUserDefaults] setObject:sessionId forKey:kActiveSessionKey];
+  self.locationManager.allowsBackgroundLocationUpdates = YES;
+  self.locationManager.showsBackgroundLocationIndicator = YES;
+  [self.locationManager startUpdatingLocation];
+  self.trackingActive = YES;
+  resolve(nil);
+}
+
+- (void)stop:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [self.locationManager stopUpdatingLocation];
+  self.locationManager.allowsBackgroundLocationUpdates = NO;
+  self.locationManager.showsBackgroundLocationIndicator = NO;
+  self.trackingActive = NO;
+  self.activeSessionId = nil;
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey:kActiveSessionKey];
+  resolve(nil);
+}
+
+- (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations
+{
+  NSString *sessionId = self.activeSessionId;
+  if (!self.trackingActive || sessionId.length == 0) {
+    return;
+  }
+
+  for (CLLocation *location in locations) {
+    if (location.horizontalAccuracy < 0 || location.horizontalAccuracy > 1000) {
+      continue;
+    }
+    [self appendLocation:location sessionId:sessionId];
+  }
+}
+
+- (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error
+{
+  NSLog(@"[DriverLocation] CoreLocation failed: %@", error.localizedDescription);
+}
+
+- (void)getPendingBatch:(double)limit resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  sqlite3 *database = [self openDatabase];
+  if (database == NULL) {
+    reject(@"E_LOCATION_QUEUE_READ", @"Unable to open the local location queue.", nil);
+    return;
+  }
+
+  int boundedLimit = (int)MAX(1, MIN(500, limit));
+  const char *sql = "SELECT sequence, session_id, latitude, longitude, accuracy_meters, speed_meters_per_second, heading_degrees, recorded_at FROM location_samples ORDER BY sequence ASC LIMIT ?";
+  sqlite3_stmt *statement = NULL;
+  NSMutableArray *records = [NSMutableArray array];
+
+  if (sqlite3_prepare_v2(database, sql, -1, &statement, NULL) == SQLITE_OK) {
+    sqlite3_bind_int(statement, 1, boundedLimit);
+    while (sqlite3_step(statement) == SQLITE_ROW) {
+      NSMutableDictionary *record = [@{
+        @"sequence": @(sqlite3_column_int64(statement, 0)),
+        @"sessionId": [NSString stringWithUTF8String:(const char *)sqlite3_column_text(statement, 1)],
+        @"latitude": @(sqlite3_column_double(statement, 2)),
+        @"longitude": @(sqlite3_column_double(statement, 3)),
+        @"recordedAt": [NSString stringWithUTF8String:(const char *)sqlite3_column_text(statement, 7)]
+      } mutableCopy];
+      [record setObject:sqlite3_column_type(statement, 4) == SQLITE_NULL ? (id)[NSNull null] : @(sqlite3_column_double(statement, 4)) forKey:@"accuracyMeters"];
+      [record setObject:sqlite3_column_type(statement, 5) == SQLITE_NULL ? (id)[NSNull null] : @(sqlite3_column_double(statement, 5)) forKey:@"speedMetersPerSecond"];
+      [record setObject:sqlite3_column_type(statement, 6) == SQLITE_NULL ? (id)[NSNull null] : @(sqlite3_column_double(statement, 6)) forKey:@"headingDegrees"];
+      [records addObject:record];
+    }
+    sqlite3_finalize(statement);
+    sqlite3_close(database);
+    resolve([self jsonStringFromObject:records]);
+  } else {
+    if (statement != NULL) sqlite3_finalize(statement);
+    sqlite3_close(database);
+    reject(@"E_LOCATION_QUEUE_READ", @"Unable to query pending location samples.", nil);
+  }
+}
+
+- (void)acknowledgeBatch:(double)sequenceThrough resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  sqlite3 *database = [self openDatabase];
+  if (database == NULL) {
+    reject(@"E_LOCATION_QUEUE_ACK", @"Unable to open the local location queue.", nil);
+    return;
+  }
+
+  sqlite3_stmt *statement = NULL;
+  const char *sql = "DELETE FROM location_samples WHERE sequence <= ?";
+  if (sqlite3_prepare_v2(database, sql, -1, &statement, NULL) == SQLITE_OK) {
+    sqlite3_bind_int64(statement, 1, (sqlite3_int64)MAX(0, sequenceThrough));
+    int result = sqlite3_step(statement);
+    sqlite3_finalize(statement);
+    sqlite3_close(database);
+    if (result == SQLITE_DONE) {
+      resolve(nil);
+    } else {
+      reject(@"E_LOCATION_QUEUE_ACK", @"Unable to acknowledge uploaded location samples.", nil);
+    }
+  } else {
+    if (statement != NULL) sqlite3_finalize(statement);
+    sqlite3_close(database);
+    reject(@"E_LOCATION_QUEUE_ACK", @"Unable to prepare the location queue acknowledgement.", nil);
+  }
+}
+
+- (void)appendLocation:(CLLocation *)location sessionId:(NSString *)sessionId
+{
+  sqlite3 *database = [self openDatabase];
+  if (database == NULL) return;
+
+  const char *sql = "INSERT INTO location_samples(session_id, latitude, longitude, accuracy_meters, speed_meters_per_second, heading_degrees, recorded_at) VALUES(?, ?, ?, ?, ?, ?, ?)";
+  sqlite3_stmt *statement = NULL;
+  if (sqlite3_prepare_v2(database, sql, -1, &statement, NULL) == SQLITE_OK) {
+    NSISO8601DateFormatter *formatter = [NSISO8601DateFormatter new];
+    NSString *recordedAt = [formatter stringFromDate:location.timestamp];
+    sqlite3_bind_text(statement, 1, sessionId.UTF8String, -1, SQLITE_TRANSIENT);
+    sqlite3_bind_double(statement, 2, location.coordinate.latitude);
+    sqlite3_bind_double(statement, 3, location.coordinate.longitude);
+    sqlite3_bind_double(statement, 4, location.horizontalAccuracy);
+    if (location.speed >= 0) sqlite3_bind_double(statement, 5, location.speed); else sqlite3_bind_null(statement, 5);
+    if (location.course >= 0) sqlite3_bind_double(statement, 6, location.course); else sqlite3_bind_null(statement, 6);
+    sqlite3_bind_text(statement, 7, recordedAt.UTF8String, -1, SQLITE_TRANSIENT);
+    sqlite3_step(statement);
+  }
+  if (statement != NULL) sqlite3_finalize(statement);
+  sqlite3_close(database);
+}
+
+- (void)prepareDatabase
+{
+  sqlite3 *database = [self openDatabase];
+  if (database == NULL) return;
+  const char *schema =
+    "CREATE TABLE IF NOT EXISTS location_samples ("
+    "sequence INTEGER PRIMARY KEY AUTOINCREMENT,"
+    "session_id TEXT NOT NULL,"
+    "latitude REAL NOT NULL,"
+    "longitude REAL NOT NULL,"
+    "accuracy_meters REAL,"
+    "speed_meters_per_second REAL,"
+    "heading_degrees REAL,"
+    "recorded_at TEXT NOT NULL);"
+    "CREATE INDEX IF NOT EXISTS idx_location_samples_session_sequence ON location_samples(session_id, sequence);";
+  sqlite3_exec(database, schema, NULL, NULL, NULL);
+  sqlite3_close(database);
+}
+
+- (sqlite3 *)openDatabase
+{
+  NSURL *directory = [[[NSFileManager defaultManager] URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask] firstObject];
+  if (directory == nil) return NULL;
+  [[NSFileManager defaultManager] createDirectoryAtURL:directory withIntermediateDirectories:YES attributes:nil error:nil];
+  NSURL *databaseURL = [directory URLByAppendingPathComponent:kLocationDatabaseName];
+  sqlite3 *database = NULL;
+  if (sqlite3_open(databaseURL.path.UTF8String, &database) != SQLITE_OK) {
+    if (database != NULL) sqlite3_close(database);
+    return NULL;
+  }
+  [[NSFileManager defaultManager] setAttributes:@{NSFileProtectionKey: NSFileProtectionCompleteUntilFirstUserAuthentication}
+                                    ofItemAtPath:databaseURL.path
+                                           error:nil];
+  return database;
+}
+
+- (NSString *)permissionNameForStatus:(CLAuthorizationStatus)status
+{
+  switch (status) {
+    case kCLAuthorizationStatusAuthorizedAlways: return @"background";
+    case kCLAuthorizationStatusAuthorizedWhenInUse: return @"foreground";
+    case kCLAuthorizationStatusDenied:
+    case kCLAuthorizationStatusRestricted: return @"denied";
+    default: return @"not-determined";
+  }
+}
+
+- (NSString *)jsonStringFromObject:(id)object
+{
+  NSData *data = [NSJSONSerialization dataWithJSONObject:object options:NSJSONWritingFragmentsAllowed error:nil];
+  return data != nil ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"{}";
+}
+
+@end
