@@ -10,6 +10,19 @@
     "test": "jest",
     "typecheck": "tsc --noEmit"
   },
+  "codegenConfig": {
+    "name": "GreenSMDriverSpec",
+    "type": "modules",
+    "jsSrcsDir": "specs",
+    "android": {
+      "javaPackageName": "com.greensm.driver"
+    },
+    "ios": {
+      "modulesProvider": {
+        "NativeLocationTracking": "GreenSMNativeLocationTracking"
+      }
+    }
+  },
   "dependencies": {
     "react": "19.3.0",
     "react-native": "0.89.1",
