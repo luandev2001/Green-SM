@@ -66,9 +66,9 @@ jobs:
       - name: Generate and verify Maven Wrapper
         working-directory: backend/platform-api
         run: |
-          mvn --batch-mode org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper -Dmaven=3.10.3 -Dtype=only-script
+          mvn --batch-mode org.apache.maven.plugins:maven-wrapper-plugin:3.4.0:wrapper -Dmaven=3.10.3 -Dtype=only-script
           ./mvnw --batch-mode --no-transfer-progress verify
-          ./mvnw --batch-mode org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:lockdown
+          ./mvnw --batch-mode org.apache.maven.plugins:maven-wrapper-plugin:3.4.0:lockdown
 
       - name: Commit wrapper files
         run: |
