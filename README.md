@@ -56,7 +56,7 @@ npm run build
 ```
 
 ## Driver mobile
-The React Native app shell and generated Android/iOS project foundations are committed. Android Gradle and iOS Simulator build verification is running in GitHub Actions. Background location collection is not implemented yet; see [apps/driver-mobile/README.md](apps/driver-mobile/README.md).
+The React Native app shell, native Android/iOS project foundations, typed TurboModule contract, Android foreground location service, iOS Core Location module, and bounded local SQLite queues are committed. Backend session integration, batch upload, native build verification, and physical-device lifecycle tests remain in progress; see [apps/driver-mobile/README.md](apps/driver-mobile/README.md).
 
 ## Engineering principles
 - Repository first; reuse before build.
@@ -66,4 +66,4 @@ The React Native app shell and generated Android/iOS project foundations are com
 - Mark work DONE only after acceptance criteria and verification evidence exist.
 
 ## Status
-Backend and web foundations passed CI. Driver Mobile JavaScript/TypeScript tests passed and native Android/iOS project scaffolds are committed; native platform build jobs are still in progress.
+Backend and web foundations passed CI. Driver Mobile JavaScript/TypeScript foundation passed earlier CI; native location implementation is committed and awaits updated build/test evidence and physical-device validation.
