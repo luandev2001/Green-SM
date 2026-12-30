@@ -51,7 +51,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
   NSString *state = self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped");
   NSString *reason = [state isEqualToString:@"degraded"]
     ? @"The app was interrupted; reopen the Driver app and restore the Online session."
-    : (! [CLLocationManager locationServicesEnabled] ? @"Device location services are disabled." : @"");
+    : (![CLLocationManager locationServicesEnabled] ? @"Device location services are disabled." : @"");
 
   NSDictionary *status = @{
     @"state": state,
@@ -111,6 +111,11 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     self.permissionResolve = nil;
     self.permissionReject = nil;
     resolve(@"background");
+  } else if (status == kCLAuthorizationStatusAuthorizedWhenInUse && self.requestedAlwaysAuthorization) {
+    RCTPromiseResolveBlock resolve = self.permissionResolve;
+    self.permissionResolve = nil;
+    self.permissionReject = nil;
+    resolve(@"foreground");
   } else if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
     RCTPromiseResolveBlock resolve = self.permissionResolve;
     self.permissionResolve = nil;
@@ -285,9 +290,10 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     "heading_degrees REAL,"
     "recorded_at TEXT NOT NULL,"
     "recorded_at_epoch_ms INTEGER NOT NULL DEFAULT 0);"
-    "CREATE INDEX IF NOT EXISTS idx_location_samples_session_sequence ON location_samples(session_id, sequence);"
-    "CREATE INDEX IF NOT EXISTS idx_location_samples_recorded_at ON location_samples(recorded_at_epoch_ms);";
+    "CREATE INDEX IF NOT EXISTS idx_location_samples_session_sequence ON location_samples(session_id, sequence);";
   sqlite3_exec(database, schema, NULL, NULL, NULL);
+  sqlite3_exec(database, "ALTER TABLE location_samples ADD COLUMN recorded_at_epoch_ms INTEGER NOT NULL DEFAULT 0", NULL, NULL, NULL);
+  sqlite3_exec(database, "CREATE INDEX IF NOT EXISTS idx_location_samples_recorded_at ON location_samples(recorded_at_epoch_ms)", NULL, NULL, NULL);
   sqlite3_close(database);
 }
 
