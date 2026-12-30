@@ -2,6 +2,7 @@
 
 #import <CoreLocation/CoreLocation.h>
 #import <sqlite3.h>
+#import <UIKit/UIKit.h>
 
 static NSString *const kActiveSessionKey = @"green_sm_driver_active_location_session";
 static NSString *const kLocationDatabaseName = @"driver-location.sqlite";
@@ -126,6 +127,10 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
 - (void)start:(NSString *)sessionId resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
+  if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
+    reject(@"E_FOREGROUND_REQUIRED", @"Start tracking from the visible Driver app after the driver chooses Online.", nil);
+    return;
+  }
   if (sessionId.length == 0) {
     reject(@"E_INVALID_SESSION", @"A non-empty authorized tracking session ID is required.", nil);
     return;
@@ -170,7 +175,11 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     if (location.horizontalAccuracy < 0 || location.horizontalAccuracy > 1000) {
       continue;
     }
-    [self appendLocation:location sessionId:sessionId];
+    CLLocation *sample = location;
+    NSString *session = [sessionId copy];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+      [self appendLocation:sample sessionId:session];
+    });
   }
 }
 
@@ -251,7 +260,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
   sqlite3_stmt *prune = NULL;
   if (sqlite3_prepare_v2(database, "DELETE FROM location_samples WHERE recorded_at_epoch_ms < ?", -1, &prune, NULL) == SQLITE_OK) {
-    sqlite3_bind_int64(prune, 1, (sqlite3_int64)(NSDate.date.timeIntervalSince1970 * 1000.0 - kQueueRetentionSeconds * 1000.0));
+    sqlite3_bind_int64(prune, 1, (sqlite3_int64)([NSDate date].timeIntervalSince1970 * 1000.0 - kQueueRetentionSeconds * 1000.0));
     sqlite3_step(prune);
   }
   if (prune != NULL) sqlite3_finalize(prune);
