@@ -34,7 +34,7 @@ export default function App() {
         ))}
       </section>
 
-      <footer>Green SM Platform · {description}</footer>
+      <footer>Green SM Platform · Admin Web Foundation</footer>
     </main>
   );
 }
