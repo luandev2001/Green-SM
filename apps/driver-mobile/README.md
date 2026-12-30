@@ -7,9 +7,11 @@ The Android and iOS projects were generated from the official React Native Commu
 
 - React Native Community CLI 21.1.2 (compatible with React Native 0.89.x).
 - Android package / iOS bundle identifier: `com.greensm.driver`.
-- Android: Gradle 9.4.1, compile/target SDK 37, Build Tools 37.0.0, NDK 28.2.13676358, Kotlin 2.3.21.
+- Android: Gradle 9.4.1, compile/target SDK 36, Build Tools 36.0.0, NDK 28.2.13676358, Kotlin 2.3.21.
 - iOS: Xcode project `GreenSMDriver.xcodeproj` and CocoaPods Podfile.
 - iOS location usage descriptions are present in Info.plist. The actual location service and background execution capability are not implemented yet.
+
+The Android template initially referenced SDK 37, but that platform package was not available from the stable SDK repository in CI. The project was aligned to stable SDK 36 / Build Tools 36.0.0; native build verification is still pending.
 
 The native bootstrap script refuses to overwrite existing Android or iOS directories.
 
@@ -30,7 +32,7 @@ cd ios
 bundle exec pod install
 ```
 
-Then open `GreenSMDriver.xcworkspace` in Xcode or use the CI xcodebuild command. CI native build verification is pending; do not treat the project scaffolds as verified native builds until those jobs pass.
+Then open `GreenSMDriver.xcworkspace` in Xcode or use the CI xcodebuild command. CI native build verification is in progress; do not treat the project scaffolds as verified native builds until those jobs pass.
 
 ## Native location boundary
 `src/location/LocationTracking.ts` defines the typed contract for the future native Android/iOS implementation. The native implementation must provide:
