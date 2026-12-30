@@ -2,6 +2,7 @@
 
 #import <CoreLocation/CoreLocation.h>
 #import <sqlite3.h>
+#import <string.h>
 #import <UIKit/UIKit.h>
 
 static NSString *const kActiveSessionKey = @"green_sm_driver_active_location_session";
