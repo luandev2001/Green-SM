@@ -163,8 +163,7 @@ class DriverLocationService : Service(), LocationListener {
 
   private fun hasLocationPermission(): Boolean {
     val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    return fine || coarse
+    return fine
   }
 
   private fun createNotificationChannel() {
