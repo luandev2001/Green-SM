@@ -14,44 +14,48 @@ Phase 02 — Project Foundation.
 - https://github.com/luandev2001/Green-SM
 - Default branch: dev.
 
-## Work committed
-- Root README and .gitignore.
-- Required project documentation: overview, requirements, system architecture, technology baseline, ADRs, database design, API specification, risk register, implementation plan, task tracker, test strategy, performance plan, and session state.
-- ADR-009 for React Native with native background-location integration.
-- ADR-010 for Spring Boot 4.0.10 / Java 21 / Maven.
+## Implemented and committed
+- Full project documentation baseline and ADR-001 through ADR-010.
 - Backend scaffold under backend/platform-api:
-  - Maven POM using Spring Boot 4.0.10.
+  - Spring Boot 4.0.10 Maven project targeting Java 21.
   - PlatformApiApplication entry point.
   - GET /api/v1/system/ping.
   - Actuator health/readiness/liveness configuration.
   - Spring Boot context-load smoke test.
-  - Backend README.
-- GitHub Actions backend CI workflow.
+- Passenger Web and Admin Web:
+  - React 19.3.1, TypeScript 7.1.2, Vite 8.4.5.
+  - Shared root npm workspace and initial responsive application shells.
+- Driver Mobile:
+  - React Native 0.89.1 / React 19.3.0 shell.
+  - Typed LocationTracking contract for future native modules.
+  - Jest render test configuration.
+  - Native Android/iOS generated projects are not yet present.
+- GitHub Actions workflows for backend, web, and driver mobile.
 
-## Version research
-- Spring Boot 4.0.10 supports Java 17 through Java 27 and requires Spring Framework 7.0.11 or newer.
-- Maven 3.6.3 or newer is supported.
-- Spring Boot 4 MVC starter is spring-boot-starter-webmvc.
-- React 19.3 is the latest stable React release documented.
-- Vite 8.4 is the current regular-patch release line.
-- React Native 0.89.x is active.
-- React Native requires Node 22.11.0 or newer; Node 26.x is the LTS candidate.
+## CI evidence
+- Backend CI run 1 completed SUCCESS. Maven verify and context-load test passed.
+- Web CI run 3 completed SUCCESS. Both web apps passed TypeScript typecheck and Vite production build.
+- Earlier Web CI run 1 failed because an unresolved template identifier was used in the footer; corrected, and run 3 passed.
+- Earlier Driver Mobile CI run 1 failed because React Native 0.89 StatusBar types do not accept the backgroundColor prop; that prop was removed.
+- Latest Driver Mobile CI and lockfile workflow results are pending.
+- Web and mobile CI workflows generate npm lockfiles and commit them through separate least-privilege jobs. Confirm the resulting lockfiles exist before treating dependency installation as reproducible.
 
-## Verification
-- GitHub source/documentation file writes returned commit SHAs.
-- Backend files have been committed, but no local checkout or CI workflow result has been observed.
-- Maven dependency resolution, compilation, tests, application startup, HTTP smoke test, and actuator probes are NOT VERIFIED.
-- No Android/iOS native build or device test has run.
+## Verification limitations
+- No local checkout was performed in this environment.
+- Backend CI verified Maven compilation and tests, but no deployed runtime HTTP smoke test was performed.
+- No Android Gradle build, iOS Xcode build, emulator, simulator, or physical-device test has run.
+- No database, Redis, Kafka, routing provider, authentication, or business workflow has been implemented.
+- Maven Wrapper remains open; current backend CI installs Maven on the hosted runner.
 
-## Open risks and work
-- Confirm actual CI workflow execution and resolve any build/test failures.
-- Add Maven Wrapper after generating the complete wrapper files and verifying the wrapper.
-- Bootstrap Passenger and Admin web clients using pinned React/Vite toolchain.
-- Bootstrap React Native app from the official 0.89 template and verify native toolchains.
-- Define native GPS lifecycle, permissions, offline storage, batch sync, and privacy retention.
-- Add PostgreSQL/PostGIS migrations and local infrastructure only when schema and dependency versions are selected.
-- Add authentication before any non-health business API is exposed.
+## Open risks and next work
+- Verify the latest Driver Mobile CI, fix any test/type errors, and confirm the mobile package lockfile.
+- Confirm root web package-lock.json has been committed.
+- Generate and verify Maven Wrapper.
+- Generate native Android/iOS projects from the official React Native 0.89.1 template, then test native builds.
+- Implement native location collection, permission handling, offline persistence, batch sync, and session revocation.
+- Add PostgreSQL/PostGIS migrations and local infrastructure only after version/schema decisions.
+- Define authentication before exposing business APIs.
 - Define measurable workload profile for the 1M concurrent connection objective.
 
 ## Exact next task
-Inspect the backend CI workflow result. Then scaffold Passenger Web and Admin Web with shared pinned React/TypeScript/Vite tooling, add lockfile and CI build checks, and bootstrap Driver Mobile from the official React Native 0.89 template.
+Inspect the latest GitHub Actions runs and lockfile commits. Then generate the Android/iOS native project structure from the React Native 0.89.1 template and integrate platform-specific background-location modules behind the existing TypeScript contract.
