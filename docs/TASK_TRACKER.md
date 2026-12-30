@@ -23,7 +23,9 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires acceptance 
 | TASK-032 | Integrate React Native native location TurboModule | IN_PROGRESS | TypeScript Codegen spec, Android package registration, iOS module provider, app adapter, and adapter unit tests committed; Codegen/native compilation and Jest run pending |
 | TASK-033 | Implement local offline location queue | IN_PROGRESS | Native SQLite queue on both platforms, 15-minute retention, max batch 500, monotonic sequence and explicit acknowledgement; server upload not implemented |
 | TASK-034 | Connect driver Online/Offline to authorized tracking sessions | TODO | Requires Identity/Driver session API and UI availability workflow |
-| TASK-035 | Implement authenticated location batch ingestion API | TODO | Requires API contract, idempotency key/sequence validation, authorization, and durable server acknowledgement |
+| TASK-035 | Implement authenticated location batch ingestion API | TODO | Proposed API-003 documented; implementation requires Identity, device/session persistence, database migrations, and idempotent durable acknowledgement |
+| TASK-036 | Specify driver availability and location ingestion contracts | IN_REVIEW | Proposed API-001 through API-005 and ADR-013 documented; security/device/session design review pending |
+| TASK-037 | Approve database and migration baseline | TODO | ADR-012 proposes PostgreSQL/PostGIS + Flyway; exact versions and compatibility evidence pending |
 
 ## Verification evidence
 - Backend CI run 4: build and tests passed using the committed Maven Wrapper.
