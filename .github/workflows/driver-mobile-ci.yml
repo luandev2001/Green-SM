@@ -70,7 +70,7 @@ jobs:
         uses: android-actions/setup-android@v4.0.4
 
       - name: Install Android SDK packages
-        run: sdkmanager --install "platform-tools" "platforms;android-37" "build-tools;37.0.0" "ndk;28.2.13676358"
+        run: sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
 
       - name: Assemble Android debug APK
         working-directory: apps/driver-mobile/android
