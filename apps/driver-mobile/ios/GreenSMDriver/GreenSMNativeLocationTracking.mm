@@ -118,16 +118,15 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
 - (void)locationManagerDidChangeAuthorization:(CLLocationManager *)manager
 {
-  if (self.permissionResolve == nil) {
-    return;
-  }
-
   CLAuthorizationStatus status = manager.authorizationStatus;
   if (self.trackingActive && status != kCLAuthorizationStatusAuthorizedAlways) {
     [self.locationManager stopUpdatingLocation];
     self.locationManager.allowsBackgroundLocationUpdates = NO;
     self.locationManager.showsBackgroundLocationIndicator = NO;
     self.trackingActive = NO;
+  }
+  if (self.permissionResolve == nil) {
+    return;
   }
   if (status == kCLAuthorizationStatusAuthorizedWhenInUse && !self.requestedAlwaysAuthorization) {
     self.requestedAlwaysAuthorization = YES;
