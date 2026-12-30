@@ -195,7 +195,9 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     self.trackingActive = NO;
     self.activeSessionId = nil;
     [[NSUserDefaults standardUserDefaults] removeObjectForKey:kActiveSessionKey];
-    resolve(nil);
+    dispatch_async(self.databaseQueue, ^{
+      resolve(nil);
+    });
   });
 }
 
@@ -208,7 +210,9 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
   if (sessionId.length == 0) return;
 
   for (CLLocation *location in locations) {
-    if (location.horizontalAccuracy < 0 || location.horizontalAccuracy > 1000) {
+    NSTimeInterval sampleAge = -[location.timestamp timeIntervalSinceNow];
+    if (location.horizontalAccuracy < 0 || location.horizontalAccuracy > 100 ||
+        sampleAge > kQueueRetentionSeconds || sampleAge < -60) {
       continue;
     }
     CLLocation *sample = location;
