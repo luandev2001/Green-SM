@@ -51,6 +51,18 @@ describe('DriverLocationSessionManager', () => {
     expect(tracking.stop).toHaveBeenCalledTimes(1);
   });
 
+  it('surfaces cleanup failure when native start partially fails', async () => {
+    const tracking = createTracking();
+    tracking.start.mockRejectedValue(new Error('native start failed'));
+    tracking.stop.mockRejectedValue(new Error('native stop failed'));
+    const manager = new DriverLocationSessionManager(tracking);
+
+    await expect(manager.goOnline({sessionId: 'session-42', locationSharingAuthorized: true})).rejects.toThrow(
+      'Native tracking failed to start and cleanup could not be confirmed.',
+    );
+    expect(tracking.stop).toHaveBeenCalledTimes(1);
+  });
+
   it('serializes Online and Offline transitions', async () => {
     const tracking = createTracking();
     let releaseStart: (() => void) | undefined;
