@@ -5,6 +5,11 @@ readonly PROJECT_NAME="GreenSMDriver"
 readonly PROJECT_DIR="${RUNNER_TEMP:-/tmp}/${PROJECT_NAME}"
 readonly DRIVER_DIR="apps/driver-mobile"
 
+if [[ -d "${DRIVER_DIR}/android" || -d "${DRIVER_DIR}/ios" ]]; then
+  echo "Refusing to overwrite an existing Android or iOS project directory." >&2
+  exit 1
+fi
+
 rm -rf "${PROJECT_DIR}"
 
 npx --yes @react-native-community/cli@21.1.2 init "${PROJECT_NAME}" \
