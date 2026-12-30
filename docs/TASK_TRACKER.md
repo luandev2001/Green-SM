@@ -11,15 +11,15 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires task-specif
 | TASK-020 | Bootstrap Admin Web | DONE | React 19.3.1 / Vite 8.4.5 scaffold; typecheck and production build passed |
 | TASK-021 | Bootstrap React Native Driver App | IN_PROGRESS | RN 0.89.1 shell, generated Android/iOS projects, Codegen spec, and native module registration committed; native build evidence remains outstanding |
 | TASK-022 | Implement native GPS integration boundary | IN_PROGRESS | Android foreground service, iOS Core Location module, native SQLite queues, typed JS bridge, payload validation, and serialized Online/Offline manager implemented; backend authorization/upload and device tests remain |
-| TASK-023 | Initialize database and migrations | TODO | PostgreSQL/PostGIS and Flyway proposed; schema ownership and version selection pending |
-| TASK-024 | Configure local infrastructure | TODO | Docker Compose baseline to be designed |
+| TASK-023 | Initialize database and migrations | TODO | ADR-012 proposes PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC; pending project-owner approval before dependencies, migrations, or Compose are added |
+| TASK-024 | Configure local infrastructure | TODO | Docker Compose baseline depends on database baseline approval |
 | TASK-025 | Configure CI pipeline | IN_PROGRESS | Backend, web, and JS/mobile checks passed previously; native Android/iOS build verification remains tracked but does not block early feature development |
-| TASK-026 | Define API conventions | TODO | REST, error envelope, versioning, authentication, location batch ingestion, and realtime contracts |
+| TASK-026 | Define API conventions | IN_REVIEW | Proposed API-001 through API-005 cover server-issued availability sessions, local-first Offline, lease heartbeat, idempotent batch ingestion, and durable acknowledgement; auth/security review remains |
 | TASK-027 | Add health checks and observability baseline | IN_PROGRESS | Actuator health/readiness/liveness config committed; metrics/tracing/logging remain |
 | TASK-028 | Add foundation smoke tests | DONE | Backend context-load test, mobile render test/typecheck, and web typecheck/build passed |
 | TASK-029 | Generate and commit Maven Wrapper | DONE | Maven Wrapper 3.4.0 and Maven 3.10.3 committed; wrapper-based verify and checksum lockdown passed |
 | TASK-030 | Complete native location lifecycle and queue hardening | IN_PROGRESS | Android/iOS retention, native queue handling, JS contract validation, and lifecycle tests added; tests/builds/device behavior still require execution evidence |
-| TASK-031 | Implement authenticated location batch ingestion and session revocation | TODO | Requires API contract, driver authentication, server-issued tracking sessions, idempotent batch ingestion, and durable acknowledgement semantics |
+| TASK-031 | Implement authenticated location batch ingestion and session revocation | TODO | Requires approved API/database contracts, driver authentication, server-issued tracking sessions, idempotent batch ingestion, and durable acknowledgement semantics |
 
 ## Verification evidence
 - Backend CI run 4: build and tests passed using the committed Maven Wrapper.
@@ -27,6 +27,6 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires task-specif
 - Driver Mobile JS CI previously passed exact Node/npm checks, npm ci, TypeScript typecheck, and Jest render test.
 - Native bootstrap workflow generated Android and iOS project scaffolds.
 - Current implementation commits include native Android and iOS location modules, queue hardening, JS adapter validation, and lifecycle tests.
-- New DriverLocationSession and NativeLocationTracking Jest tests have been committed but have NOT YET BEEN EXECUTED in this turn.
+- New DriverLocationSession and NativeLocationTracking Jest tests have been committed; latest mobile CI execution is pending and is not a blocker for continued early development.
 - Android Gradle assembleDebug and iOS Simulator Xcode build remain NOT VERIFIED in the current development state.
 - No physical-device background-location test has been run.
