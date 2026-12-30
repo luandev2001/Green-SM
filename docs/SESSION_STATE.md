@@ -30,34 +30,36 @@ Phase 02 — Project Foundation.
   - React Native 0.89.1 / React 19.3.0 shell.
   - Typed LocationTracking contract for future native modules.
   - Jest render test configuration.
-  - Native Android/iOS generated projects are not yet present.
+  - Generated Android project with Gradle wrapper 9.4.1, SDK 37, Build Tools 37.0.0, NDK 28.2.13676358, Kotlin 2.3.21.
+  - Generated iOS Xcode project and CocoaPods Podfile.
+  - iOS location permission usage descriptions are populated; actual location tracking service is not implemented.
 - Toolchain and lockfiles:
   - `.nvmrc` pins Node 26.15.0.
   - npm 11.21.3 is declared in root and driver package manifests.
-  - Root `package-lock.json` and Driver Mobile `package-lock.json` are committed and fetched back from GitHub.
+  - Root `package-lock.json` and Driver Mobile `package-lock.json` are committed.
   - Web and mobile CI use `npm ci`.
 
 ## CI evidence
-- Backend CI run 3 completed SUCCESS: Maven verification passed; Maven Wrapper 3.4.0 was generated, `./mvnw verify` passed, checksum lockdown passed, and wrapper files were committed.
+- Backend CI run 4 completed SUCCESS using the committed Maven Wrapper.
 - Web CI passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Vite production builds.
-- Driver Mobile CI passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Jest render test.
-- Backend CI has been simplified to use the committed Maven Wrapper; a follow-up run is pending.
-- Earlier Web CI failure caused by an unresolved template identifier was fixed.
-- Earlier Driver Mobile CI failure caused by an unsupported StatusBar backgroundColor prop was fixed.
+- Driver Mobile JS CI passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Jest render test.
+- Native bootstrap workflow run 3 completed SUCCESS and committed the Android/iOS project scaffolds.
+- Driver Mobile CI now includes Android Gradle assembleDebug and iOS Simulator Xcode build jobs; these native build results are pending.
 
 ## Verification limitations
 - No local checkout was performed in this environment.
-- Backend CI verified Maven compilation and tests, but no deployed runtime HTTP smoke test was performed.
-- No Android Gradle build, iOS Xcode build, emulator, simulator, or physical-device test has run.
+- No physical Android/iOS device test or background location lifecycle test has run.
+- Native Android and iOS projects have been generated but are not yet considered build-verified.
 - No database, Redis, Kafka, routing provider, authentication, or business workflow has been implemented.
+- No runtime HTTP smoke test was performed against a deployed backend.
 
 ## Open risks and next work
-- Confirm the follow-up Backend CI run using the committed wrapper.
-- Generate native Android/iOS projects from the official React Native 0.89.1 template, then test native builds.
-- Implement native location collection, permission handling, offline persistence, batch sync, and session revocation.
+- Verify Android Gradle and iOS Xcode CI build jobs; resolve toolchain issues.
+- Add Android foreground/background location permissions and foreground service only alongside the implemented user consent and lifecycle workflow.
+- Implement native location collection, permission handling, offline persistence, batch sync, and session revocation behind the typed TS contract.
 - Add PostgreSQL/PostGIS migrations and local infrastructure only after version/schema decisions.
 - Add authentication before any non-health business API is exposed.
 - Define measurable workload profile for the 1M concurrent connection objective.
 
 ## Exact next task
-Confirm backend CI passes using the committed Maven Wrapper. Then generate Android/iOS native project structure from the React Native 0.89.1 template and integrate platform-specific background-location modules behind the existing TypeScript contract.
+Verify the Android and iOS native CI builds. Then implement the native background-location module design and test permission, Online/Offline, app suspension, process termination, offline buffering, and session revocation on real devices.
