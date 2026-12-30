@@ -38,10 +38,12 @@ export class DriverLocationSessionManager {
         try {
           await this.tracking.stop();
         } catch (stopError) {
-          throw new AggregateError(
-            [startError, stopError],
+          const cleanupFailure = new Error(
             'Native tracking failed to start and cleanup could not be confirmed.',
-          );
+          ) as Error & {startError?: unknown; stopError?: unknown};
+          cleanupFailure.startError = startError;
+          cleanupFailure.stopError = stopError;
+          throw cleanupFailure;
         }
         throw startError;
       }
