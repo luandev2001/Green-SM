@@ -5,7 +5,7 @@ A hybrid ride-hailing platform.
 ## Platform
 - Passenger: React 19.3.1 + TypeScript web application.
 - Admin: React 19.3.1 + TypeScript web application.
-- Driver: React Native 0.89.1 + native Android/iOS background-location integration.
+- Driver: React Native 0.89.1 + native Android/iOS project foundations.
 - Backend: Java 21 + Spring Boot 4.0.10, initially a domain-oriented modular monolith.
 
 ## Repository layout
@@ -14,6 +14,8 @@ apps/
   passenger-web/
   admin-web/
   driver-mobile/
+    android/
+    ios/
 backend/
   platform-api/
 infrastructure/
@@ -29,6 +31,7 @@ docs/
 - npm: 11.21.3
 - Java: 21
 - Maven: 3.10.3 via committed Maven Wrapper 3.4.0.
+- Driver Android template: Gradle 9.4.1, Android SDK 37, NDK 28.2.13676358, Kotlin 2.3.21.
 
 ## Backend
 From repository root:
@@ -53,9 +56,7 @@ npm run build
 ```
 
 ## Driver mobile
-The React Native JavaScript/TypeScript shell and location contract are present. Generated `android/` and `ios/` native projects have not yet been added, so native run commands are not ready.
-
-See [apps/driver-mobile/README.md](apps/driver-mobile/README.md) for the current boundary and limitations.
+The React Native app shell and generated Android/iOS project foundations are committed. Native build verification is running in GitHub Actions. Background location collection is not implemented yet; see [apps/driver-mobile/README.md](apps/driver-mobile/README.md).
 
 ## Engineering principles
 - Repository first; reuse before build.
@@ -65,4 +66,4 @@ See [apps/driver-mobile/README.md](apps/driver-mobile/README.md) for the current
 - Mark work DONE only after acceptance criteria and verification evidence exist.
 
 ## Status
-Backend and web scaffolds are committed and passed CI verification. Driver mobile JavaScript/TypeScript foundation passed CI typecheck and render test; native platform projects and device testing remain open.
+Backend and web foundations passed CI. Driver Mobile JavaScript/TypeScript tests passed and native Android/iOS project scaffolds are committed; native platform builds and location behavior remain to be verified.
