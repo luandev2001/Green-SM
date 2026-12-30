@@ -16,7 +16,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 @property(nonatomic, assign) BOOL requestedAlwaysAuthorization;
 @property(nonatomic, assign) BOOL trackingActive;
 @property(nonatomic, copy, nullable) NSString *activeSessionId;
-@property(nonatomic) dispatch_queue_t databaseQueue;
+@property(nonatomic, strong) dispatch_queue_t databaseQueue;
 @end
 
 @implementation GreenSMNativeLocationTracking
