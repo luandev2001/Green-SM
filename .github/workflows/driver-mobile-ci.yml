@@ -5,14 +5,16 @@ on:
     branches: [dev]
     paths:
       - "apps/driver-mobile/**"
+      - "!apps/driver-mobile/package-lock.json"
       - ".github/workflows/driver-mobile-ci.yml"
   pull_request:
     paths:
       - "apps/driver-mobile/**"
+      - "!apps/driver-mobile/package-lock.json"
       - ".github/workflows/driver-mobile-ci.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: driver-mobile-ci-${{ github.ref }}
@@ -39,3 +41,14 @@ jobs:
 
       - name: Run unit tests
         run: npm test --prefix apps/driver-mobile -- --runInBand
+
+      - name: Commit generated lockfile
+        if: github.event_name == 'push'
+        run: |
+          git add apps/driver-mobile/package-lock.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build(driver): commit npm dependency lockfile"
+            git push
+          fi
