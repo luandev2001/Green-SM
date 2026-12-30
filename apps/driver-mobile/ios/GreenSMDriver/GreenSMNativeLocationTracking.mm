@@ -121,6 +121,12 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
   }
 
   CLAuthorizationStatus status = manager.authorizationStatus;
+  if (self.trackingActive && status != kCLAuthorizationStatusAuthorizedAlways) {
+    [self.locationManager stopUpdatingLocation];
+    self.locationManager.allowsBackgroundLocationUpdates = NO;
+    self.locationManager.showsBackgroundLocationIndicator = NO;
+    self.trackingActive = NO;
+  }
   if (status == kCLAuthorizationStatusAuthorizedWhenInUse && !self.requestedAlwaysAuthorization) {
     self.requestedAlwaysAuthorization = YES;
     [manager requestAlwaysAuthorization];
@@ -219,6 +225,13 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     reject(@"E_LOCATION_QUEUE_READ", @"Unable to open the local location queue.", nil);
     return;
   }
+
+  sqlite3_stmt *prune = NULL;
+  if (sqlite3_prepare_v2(database, "DELETE FROM location_samples WHERE recorded_at_epoch_ms < ?", -1, &prune, NULL) == SQLITE_OK) {
+    sqlite3_bind_int64(prune, 1, (sqlite3_int64)([[NSDate date] timeIntervalSince1970] * 1000.0 - kQueueRetentionSeconds * 1000.0));
+    sqlite3_step(prune);
+  }
+  if (prune != NULL) sqlite3_finalize(prune);
 
   int boundedLimit = (int)MAX(1, MIN(500, limit));
   const char *sql = "SELECT sequence, session_id, latitude, longitude, accuracy_meters, speed_meters_per_second, heading_degrees, recorded_at FROM location_samples ORDER BY sequence ASC LIMIT ?";
