@@ -49,10 +49,15 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 {
   CLAuthorizationStatus authorization = self.locationManager.authorizationStatus;
   NSString *permission = [self permissionNameForStatus:authorization];
-  NSString *state = self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped");
-  NSString *reason = [state isEqualToString:@"degraded"]
-    ? @"The app was interrupted; reopen the Driver app and restore the Online session."
-    : (![CLLocationManager locationServicesEnabled] ? @"Device location services are disabled." : @"");
+  BOOL permissionDenied = authorization == kCLAuthorizationStatusDenied || authorization == kCLAuthorizationStatusRestricted;
+  NSString *state = permissionDenied
+    ? @"permission-required"
+    : (self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped"));
+  NSString *reason = [state isEqualToString:@"permission-required"]
+    ? @"Location permission is denied or restricted."
+    : ([state isEqualToString:@"degraded"]
+       ? @"The app was interrupted; reopen the Driver app and restore the Online session."
+       : (![CLLocationManager locationServicesEnabled] ? @"Device location services are disabled." : @""));
 
   NSDictionary *status = @{
     @"state": state,
@@ -260,7 +265,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
   sqlite3_stmt *prune = NULL;
   if (sqlite3_prepare_v2(database, "DELETE FROM location_samples WHERE recorded_at_epoch_ms < ?", -1, &prune, NULL) == SQLITE_OK) {
-    sqlite3_bind_int64(prune, 1, (sqlite3_int64)([NSDate date].timeIntervalSince1970 * 1000.0 - kQueueRetentionSeconds * 1000.0));
+    sqlite3_bind_int64(prune, 1, (sqlite3_int64)([[NSDate date] timeIntervalSince1970] * 1000.0 - kQueueRetentionSeconds * 1000.0));
     sqlite3_step(prune);
   }
   if (prune != NULL) sqlite3_finalize(prune);
@@ -317,6 +322,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     if (database != NULL) sqlite3_close(database);
     return NULL;
   }
+  sqlite3_busy_timeout(database, 2500);
   [[NSFileManager defaultManager] setAttributes:@{NSFileProtectionKey: NSFileProtectionCompleteUntilFirstUserAuthentication}
                                     ofItemAtPath:databaseURL.path
                                            error:nil];
