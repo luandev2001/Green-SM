@@ -60,6 +60,11 @@ internal class LocationDatabase(context: Context) :
   }
 
   fun pendingBatch(limit: Int): String {
+    writableDatabase.delete(
+      "location_samples",
+      "recorded_at_epoch_ms < ?",
+      arrayOf((System.currentTimeMillis() - QUEUE_RETENTION_MS).toString()),
+    )
     val rows = readableDatabase.query(
       "location_samples",
       arrayOf("sequence", "session_id", "latitude", "longitude", "accuracy_meters", "speed_meters_per_second", "heading_degrees", "recorded_at"),
