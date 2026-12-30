@@ -5,13 +5,14 @@
 |---|---|
 | Backend language | Java 21 |
 | Backend framework | Spring Boot 4.0.10 |
-| Backend build | Maven (Maven Wrapper remains open) |
+| Backend build | Maven 3.10.3 via Maven Wrapper (generation/verification in progress) |
 | Passenger/Admin | React 19.3.1 + TypeScript 7.1.2 |
 | Web bundler | Vite 8.4.5 + @vitejs/plugin-react 6.3.1 |
 | Driver application | React Native 0.89.1 + React 19.3.0 |
 | Driver language | TypeScript 6.0.3 |
 | Driver background location | Native Android and iOS integration |
-| Node.js | 26.x in CI; app engines require >=22.11.0 |
+| Node.js | 26.15.0 |
+| npm | 11.21.3 |
 | Platform shape | Hybrid |
 | Initial backend architecture | Domain-oriented modular monolith |
 | Routing approach | Hybrid self-hosted and external provider |
@@ -23,7 +24,7 @@
 - Spring Boot 4.0.10 was released on November 20, 2026.
 - React stable documentation lists 19.3. Vite's official React + TypeScript template pins React 19.3.1, Vite 8.4.5, @vitejs/plugin-react 6.3.1, and TypeScript 7.1.2.
 - React Native's official 0.89-stable template pins React Native 0.89.1 and React 19.3.0.
-- React Native requires Node 22.11.0 or newer. CI uses Node 26.15.0 at the time of the first run.
+- React Native requires Node 22.11.0 or newer. Repository Node is pinned to 26.15.0 in `.nvmrc`; CI uses npm 11.21.3.
 
 ## Backend bootstrap dependencies
 - Parent POM: `org.springframework.boot:spring-boot-starter-parent:4.0.10`.
@@ -31,7 +32,7 @@
 - MVC: `spring-boot-starter-webmvc`.
 - Operations: `spring-boot-starter-actuator`.
 - Tests: `spring-boot-starter-test`.
-- Maven minimum: 3.6.3. Current CI installs Maven on the runner; Maven Wrapper generation remains a follow-up.
+- Maven Wrapper is being generated with Apache Maven Wrapper Plugin 3.3.4 and Maven distribution 3.10.3; checksum lockdown and wrapper build verification are required before completion.
 
 ## Proposed supporting technologies
 | Area | Candidate | Status |
@@ -48,7 +49,10 @@
 | Load testing | k6 | Proposed |
 
 ## Reproducible dependency policy
-Direct web and mobile dependencies are pinned to exact versions. GitHub Actions workflows generate npm lockfiles on successful push builds and commit them in a separate least-privilege job. Confirm the lockfiles are present on the branch before treating installs as reproducible.
+- Root `package-lock.json` and `apps/driver-mobile/package-lock.json` are committed.
+- Web and Driver Mobile CI use `npm ci`, not dependency re-resolution.
+- Direct dependencies are pinned to exact versions.
+- Changes to package manifests must include the corresponding updated lockfile.
 
 ## Selection gates
 Before adding a dependency, record its purpose, supported versions, license, security posture, transitive dependencies, operational cost, and test strategy. Avoid adding infrastructure components without a concrete use case.
