@@ -65,5 +65,13 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "build(driver): commit npm dependency lockfile"
-            git push
+            for attempt in 1 2 3; do
+              git fetch origin dev
+              git rebase origin/dev
+              if git push origin HEAD:dev; then
+                exit 0
+              fi
+              sleep 2
+            done
+            exit 1
           fi
