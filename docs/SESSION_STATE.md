@@ -15,7 +15,7 @@ Phase 02 — Project Foundation; native background-location implementation has s
 - Default branch: dev.
 
 ## Implemented and committed
-- Full project documentation baseline and ADR-001 through ADR-010.
+- Full project documentation baseline and ADR-001 through ADR-011.
 - Backend scaffold under backend/platform-api:
   - Spring Boot 4.0.10 Maven project targeting Java 21.
   - PlatformApiApplication entry point.
@@ -50,7 +50,7 @@ Phase 02 — Project Foundation; native background-location implementation has s
 - Driver Mobile JS verification passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Jest render test.
 - Native bootstrap workflow run 3 completed SUCCESS and committed the Android/iOS project scaffolds.
 - Initial Android native build setup failed because SDK 37 was not available from the stable SDK repository; project and CI were aligned to SDK 36 / Build Tools 36.0.0.
-- Current Driver Mobile CI: JS verification passed; Android SDK package installation passed; Android Gradle build and iOS CocoaPods/Xcode build are still running.
+- Latest native-location commits have triggered a fresh Driver Mobile CI run. Earlier native runs were cancelled by subsequent commits while the implementation was being developed; no new native build result is claimed.
 
 ## Verification limitations
 - No local checkout was performed in this environment.
@@ -60,7 +60,7 @@ Phase 02 — Project Foundation; native background-location implementation has s
 - No runtime HTTP smoke test was performed against a deployed backend.
 
 ## Open risks and next work
-- Verify Android Gradle assembleDebug and iOS Simulator Xcode build; resolve remaining toolchain issues.
+- Continue native Codegen, Android Gradle, and iOS Simulator build verification in parallel; CI is evidence, not a gate for early-phase implementation.
 - Verify native Codegen and Android/iOS compilation, but do not block parallel implementation solely on CI status.
 - Connect Online/Offline to backend-issued session IDs and stop tracking on explicit Offline or session revocation.
 - Implement authenticated batch upload with idempotent server ingestion and acknowledgement after durable commit.
