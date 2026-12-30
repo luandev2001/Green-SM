@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  typecheck:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -36,3 +36,6 @@ jobs:
 
       - name: Typecheck React Native application
         run: npm run typecheck --prefix apps/driver-mobile
+
+      - name: Run unit tests
+        run: npm test --prefix apps/driver-mobile -- --runInBand
