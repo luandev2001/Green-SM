@@ -14,19 +14,21 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
+import android.os.HandlerThread
 import android.os.IBinder
-import android.os.Looper
 import android.util.Log
 
 class DriverLocationService : Service(), LocationListener {
   private lateinit var locationManager: LocationManager
   private lateinit var locationDatabase: LocationDatabase
+  private lateinit var locationThread: HandlerThread
   private var activeSessionId: String? = null
 
   override fun onCreate() {
     super.onCreate()
     locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
     locationDatabase = LocationDatabase(applicationContext)
+    locationThread = HandlerThread("green-sm-driver-location").apply { start() }
     isRunning = true
     createNotificationChannel()
   }
@@ -98,7 +100,13 @@ class DriverLocationService : Service(), LocationListener {
     }
 
     providers.forEach { provider ->
-      locationManager.requestLocationUpdates(provider, LOCATION_INTERVAL_MS, MIN_DISTANCE_METERS, this, Looper.getMainLooper())
+      locationManager.requestLocationUpdates(
+        provider,
+        LOCATION_INTERVAL_MS,
+        MIN_DISTANCE_METERS,
+        this,
+        locationThread.looper,
+      )
     }
   }
 
@@ -127,6 +135,7 @@ class DriverLocationService : Service(), LocationListener {
     activeSessionId = null
     isRunning = false
     locationDatabase.close()
+    locationThread.quitSafely()
     super.onDestroy()
   }
 
