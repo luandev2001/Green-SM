@@ -56,16 +56,37 @@ The Driver App needs shared application UI and business logic across Android and
 - Stop or revoke tracking when the driver goes Offline, the session is revoked, or authorization is no longer valid.
 
 ### Alternatives
-1. Native Kotlin and Swift applications: strongest direct platform control, but two primary application codebases.
-2. React Native with native integration: shared UI/business logic while retaining platform-specific location capability.
-3. React Native JavaScript-only tracking: rejected because it cannot provide the required native background execution guarantees.
+1. Native Kotlin and Swift applications.
+2. React Native with native integration — selected.
+3. React Native JavaScript-only tracking — rejected because it cannot provide the required native background execution guarantees.
 
 ### Consequences and risks
-- Android and iOS implementations require separate lifecycle and real-device testing.
-- Battery usage, permission changes, OS suspension, process termination, and device vendor policies must be handled explicitly.
-- React Native/native module compatibility must be validated against pinned versions.
-- Offline location records must be persisted safely and uploaded idempotently.
-- Location access must be authorized, audited, and governed by retention policy.
+Android and iOS implementations require separate lifecycle and real-device testing. Battery usage, permission changes, OS suspension, process termination, and device vendor policies must be handled explicitly. Offline location records must be persisted safely and uploaded idempotently. Location access must be authorized, audited, and governed by retention policy.
+
+## ADR-010 — Spring Boot 4.0.10 Backend Baseline
+**Status:** Accepted
+
+### Context
+The original proposal targeted Spring Boot 3.x. The project owner explicitly selected Spring Boot 4.0.10 for this new project. Spring Boot 4.0.10 supports Java 17 through Java 27 and requires Spring Framework 7.0.11 or newer. It supports Maven 3.6.3 or newer.
+
+### Decision
+- Use Java 21.
+- Use Spring Boot 4.0.10 and its managed dependency set.
+- Use Maven for the backend build.
+- Use `spring-boot-starter-webmvc` for the initial synchronous HTTP API.
+- Use `spring-boot-starter-actuator` for health/readiness/liveness foundation.
+- Use `spring-boot-starter-test` for automated tests.
+- Keep the backend as a domain-oriented modular monolith initially.
+
+### Alternatives
+1. Spring Boot 3.5.16 — not selected; the project owner approved a major-version change to 4.0.10.
+2. Spring Boot 4.0.10 — selected.
+
+### Consequences and risks
+- Spring Framework 7 / Spring Boot 4 dependency compatibility must be checked when adding libraries.
+- Third-party starters and integrations must explicitly support Spring Boot 4.
+- Avoid copying Spring Boot 3-era configuration or APIs without checking migration guidance.
+- Build, test, dependency-tree, and vulnerability checks are required in CI before this baseline is considered verified.
 
 ### Reconsideration triggers
-Reconsider if platform tests show unacceptable reliability, native integration maintenance becomes disproportionate, or product requirements change to require native-only capabilities.
+Reconsider if a required production dependency lacks Spring Boot 4 compatibility or if verified build/security evidence reveals a blocking issue.
