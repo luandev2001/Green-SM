@@ -13,12 +13,11 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires acceptance 
 | TASK-022 | Implement native GPS integration boundary | IN_PROGRESS | TurboModule specification, JS adapter, Android foreground service, iOS Core Location module, and SQLite queues committed; native build and physical-device verification remain |
 | TASK-023 | Initialize database and migrations | TODO | PostgreSQL/PostGIS and Flyway proposed; schema ownership and version selection pending |
 | TASK-024 | Configure local infrastructure | TODO | Docker Compose baseline to be designed |
-| TASK-025 | Configure CI pipeline | IN_PROGRESS | Backend, web, and JS/mobile verification passed; Android Gradle and iOS Xcode build jobs running |
+| TASK-025 | Configure CI pipeline | IN_PROGRESS | Backend/web and earlier JS/mobile verification passed; latest native Codegen, Android Gradle, and iOS Xcode checks are being exercised on the current code baseline |
 | TASK-026 | Define API conventions | TODO | REST, error envelope, versioning, auth, and realtime contracts |
 | TASK-027 | Add health checks and observability baseline | IN_PROGRESS | Actuator health/readiness/liveness config committed; backend CI passed; metrics/tracing/logging remain |
 | TASK-028 | Add foundation smoke tests | DONE | Backend context-load test, mobile render test/typecheck, and web typecheck/build passed |
 | TASK-029 | Generate and commit Maven Wrapper | DONE | Maven Wrapper 3.4.0 and Maven 3.10.3 committed; wrapper-based verify and SHA-256/SHA-512 checksum lockdown passed |
-
 | TASK-030 | Implement Android native location collection | IN_PROGRESS | Kotlin location foreground service, runtime permission request, persistent notification Stop action, background callback thread, SQLite queue, 15-minute retention, and batch acknowledgement committed; Android build/device tests pending |
 | TASK-031 | Implement iOS native location collection | IN_PROGRESS | Core Location Always permission flow, active-app start gate, location background mode, SQLite queue with iOS file protection, 15-minute retention, and batch acknowledgement committed; Xcode/device tests pending |
 | TASK-032 | Integrate React Native native location TurboModule | IN_PROGRESS | TypeScript Codegen spec, Android package registration, iOS module provider, app adapter, and adapter unit tests committed; Codegen/native compilation and Jest run pending |
@@ -32,7 +31,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires acceptance 
 - Driver Mobile JS CI: exact Node/npm checks, `npm ci`, TypeScript typecheck, and Jest render test passed.
 - Native bootstrap workflow run 3: React Native Community CLI generated Android and iOS project scaffolds; generated directories and native project files were fetched back from GitHub.
 - Android SDK 37 package was not available in the stable SDK repository. Android build baseline was adjusted to SDK 36 / Build Tools 36.0.0; SDK package installation has now passed in the current CI run.
-- Android Gradle assembleDebug and iOS Simulator Xcode build are still running.
+- Native build workflows were repeatedly restarted/cancelled while the native module files were being committed; the latest code commit has a fresh Driver Mobile CI run queued. CI is not a development phase gate.
 - No physical-device background-location test has been run.
 - The native location implementation and adapter tests were committed after the earlier passing mobile JavaScript CI run; the new code has not yet been confirmed by a fresh TypeScript/Jest/Android/iOS build run.
 - No backend Online session, location upload endpoint, or server acknowledgement flow exists yet.
