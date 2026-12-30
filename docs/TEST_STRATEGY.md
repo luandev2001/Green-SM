@@ -9,6 +9,21 @@
 - Performance: isolated connection, GPS ingestion, fanout, discovery, dispatch, and database workloads.
 - Security: authorization boundaries, IDOR, session revocation, sensitive-data logging, dependency and configuration checks.
 
+## Driver location test cases
+- Reject Online transition without an authorized session and explicit location-sharing consent.
+- Reject Online transition when location permission is denied or not yet granted.
+- Serialize concurrent Online and Offline transitions.
+- Stop native collection when the driver goes Offline or native startup fails.
+- Validate native JSON status and location batch payloads before exposing them to application code.
+- Reject out-of-range coordinates, invalid timestamps, malformed sequence values, and invalid acknowledgement cursors.
+- Bound batch requests to 500 records.
+- Retain no more than the configured 15-minute local location window.
+- Preserve unacknowledged records across app process restart until retention expires.
+- Acknowledge records only after an authenticated server confirms durable ingestion.
+- Stop collection after permission revocation and session revocation.
+- Verify Android foreground-service notification, process recreation, and permission behavior on supported Android versions.
+- Verify iOS Always authorization, background mode, suspension, termination, and force-quit behavior on supported iOS versions.
+
 ## Critical invariants
 - No duplicate active assignment.
 - Duplicate location event does not corrupt state.
@@ -17,16 +32,8 @@
 - Revoked driver session cannot continue authorized ingestion.
 - Payment capture is idempotent.
 - Failed transaction does not publish an event as committed.
+- Location collection never starts before explicit Online consent and permission grant.
+- Going Offline stops new location collection and prevents stale session restart.
 
 ## Evidence policy
-Record exact command, environment, version, test count, result, and known exclusions. Tests not run must be marked NOT VERIFIED. Device-specific claims require device test evidence.
-
-
-## Driver location implementation checks
-- TypeScript adapter: validate native JSON, reject malformed coordinates/status values, cap batch reads at 500, reject blank session IDs and invalid acknowledgements.
-- Android static/build checks: Codegen generation, Kotlin compilation, manifest merge, foreground-service type and permission validation, SQLite schema migration.
-- iOS static/build checks: CocoaPods Codegen, Objective-C++ compilation, SQLite system-library linkage, Info.plist background mode and usage descriptions.
-- Android device scenarios: approximate/precise/denied permissions, location services disabled, Online from visible activity, app backgrounding, notification stop action, process recreation, queue persistence, permission revocation, OEM battery restrictions.
-- iOS device scenarios: When In Use then Always permission flow, denial/restriction, Online from active app, background updates, app suspension, force quit, system termination, location services disabled, queue persistence, and permission downgrade.
-- Queue scenarios: 15-minute retention pruning, bounded batch, duplicate upload retry, partial acknowledgement, out-of-order records, session boundary, and storage failure.
-- Server integration is NOT VERIFIED until an authenticated location-ingestion endpoint and idempotent server acknowledgement contract exist.
+Record exact command, environment, version, test count, result, and known exclusions. Tests not run must be marked NOT VERIFIED. Device-specific claims require device test evidence. CI is advisory during early development as described in ENGINEERING_WORKFLOW.md; release gates remain mandatory.
