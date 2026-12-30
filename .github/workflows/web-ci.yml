@@ -7,6 +7,7 @@ on:
       - "apps/passenger-web/**"
       - "apps/admin-web/**"
       - "package.json"
+      - "package-lock.json"
       - ".npmrc"
       - ".github/workflows/web-ci.yml"
   pull_request:
@@ -14,6 +15,7 @@ on:
       - "apps/passenger-web/**"
       - "apps/admin-web/**"
       - "package.json"
+      - "package-lock.json"
       - ".npmrc"
       - ".github/workflows/web-ci.yml"
 
@@ -37,44 +39,10 @@ jobs:
         with:
           node-version: "26"
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: Typecheck and build workspaces
         run: |
           npm run typecheck
           npm run build
-
-  commit-lockfile:
-    if: github.event_name == 'push'
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 26
-        uses: actions/setup-node@v4
-        with:
-          node-version: "26"
-
-      - name: Generate and commit lockfile
-        run: |
-          npm install --no-audit --no-fund
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "build(web): commit npm workspace lockfile"
-            for attempt in 1 2 3; do
-              git fetch origin dev
-              git rebase origin/dev
-              if git push origin HEAD:dev; then
-                exit 0
-              fi
-              sleep 2
-            done
-            exit 1
-          fi
