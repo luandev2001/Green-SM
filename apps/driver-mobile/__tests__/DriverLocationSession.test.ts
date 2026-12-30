@@ -30,6 +30,16 @@ describe('DriverLocationSessionManager', () => {
     expect(tracking.start).not.toHaveBeenCalled();
   });
 
+  it('does not start collection with approximate location permission', async () => {
+    const tracking = createTracking();
+    tracking.getStatus.mockResolvedValue({...grantedStatus, permission: 'approximate'});
+    const manager = new DriverLocationSessionManager(tracking);
+    await expect(manager.goOnline({sessionId: 'session-1', locationSharingAuthorized: true})).rejects.toThrow(
+      'Location permission must be granted',
+    );
+    expect(tracking.start).not.toHaveBeenCalled();
+  });
+
   it('starts only the authorized Online session', async () => {
     const tracking = createTracking();
     const manager = new DriverLocationSessionManager(tracking);
