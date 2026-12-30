@@ -9,15 +9,22 @@ A hybrid ride-hailing platform foundation.
 - Backend: Java 21 and Spring Boot 3.x, initially organized as a modular monolith.
 
 ## Repository layout
-apps/passenger-web/
-apps/admin-web/
-apps/driver-mobile/
-backend/platform-api/
-infrastructure/docker/
-infrastructure/database/
-infrastructure/observability/
-infrastructure/scripts/
+```text
+apps/
+  passenger-web/
+  admin-web/
+  driver-mobile/
+backend/
+  platform-api/
+infrastructure/
+  docker/
+  database/
+  observability/
+  scripts/
 docs/
+```
+
+The application and infrastructure directories currently contain placeholders only. They are not executable projects yet.
 
 ## Project documentation
 See docs/ for architecture decisions, technology baseline, implementation plan, task tracking, and session handoff.
