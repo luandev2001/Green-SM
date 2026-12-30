@@ -28,12 +28,13 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 {
   self = [super init];
   if (self) {
-    _locationManager = [[CLLocationManager alloc] init];
-    _locationManager.delegate = self;
-    _locationManager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters;
-    _locationManager.distanceFilter = 10.0;
-    _locationManager.activityType = CLActivityTypeAutomotiveNavigation;
-    _locationManager.pausesLocationUpdatesAutomatically = NO;
+    if (NSThread.isMainThread) {
+      [self configureLocationManager];
+    } else {
+      dispatch_sync(dispatch_get_main_queue(), ^{
+        [self configureLocationManager];
+      });
+    }
     _activeSessionId = [[NSUserDefaults standardUserDefaults] stringForKey:kActiveSessionKey];
     [self prepareDatabase];
   }
@@ -72,31 +73,43 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
 - (void)requestPermission:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
-  if (self.permissionResolve != nil) {
-    reject(@"E_PERMISSION_IN_PROGRESS", @"A location permission request is already in progress.", nil);
-    return;
-  }
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (self.permissionResolve != nil) {
+      reject(@"E_PERMISSION_IN_PROGRESS", @"A location permission request is already in progress.", nil);
+      return;
+    }
 
-  CLAuthorizationStatus status = self.locationManager.authorizationStatus;
-  if (status == kCLAuthorizationStatusAuthorizedAlways) {
-    resolve(@"background");
-    return;
-  }
-  if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
-    resolve(@"denied");
-    return;
-  }
+    CLAuthorizationStatus status = self.locationManager.authorizationStatus;
+    if (status == kCLAuthorizationStatusAuthorizedAlways) {
+      resolve(@"background");
+      return;
+    }
+    if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
+      resolve(@"denied");
+      return;
+    }
 
-  self.permissionResolve = resolve;
-  self.permissionReject = reject;
-  self.requestedAlwaysAuthorization = NO;
+    self.permissionResolve = resolve;
+    self.permissionReject = reject;
+    self.requestedAlwaysAuthorization = NO;
 
-  if (status == kCLAuthorizationStatusNotDetermined) {
-    [self.locationManager requestWhenInUseAuthorization];
-  } else if (status == kCLAuthorizationStatusAuthorizedWhenInUse) {
-    self.requestedAlwaysAuthorization = YES;
-    [self.locationManager requestAlwaysAuthorization];
-  }
+    if (status == kCLAuthorizationStatusNotDetermined) {
+      [self.locationManager requestWhenInUseAuthorization];
+    } else if (status == kCLAuthorizationStatusAuthorizedWhenInUse) {
+      self.requestedAlwaysAuthorization = YES;
+      [self.locationManager requestAlwaysAuthorization];
+    }
+  });
+}
+
+- (void)configureLocationManager
+{
+  self.locationManager = [[CLLocationManager alloc] init];
+  self.locationManager.delegate = self;
+  self.locationManager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters;
+  self.locationManager.distanceFilter = 10.0;
+  self.locationManager.activityType = CLActivityTypeAutomotiveNavigation;
+  self.locationManager.pausesLocationUpdatesAutomatically = NO;
 }
 
 - (void)locationManagerDidChangeAuthorization:(CLLocationManager *)manager
@@ -132,41 +145,45 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
 - (void)start:(NSString *)sessionId resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
-  if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
-    reject(@"E_FOREGROUND_REQUIRED", @"Start tracking from the visible Driver app after the driver chooses Online.", nil);
-    return;
-  }
-  if (sessionId.length == 0) {
-    reject(@"E_INVALID_SESSION", @"A non-empty authorized tracking session ID is required.", nil);
-    return;
-  }
-  if (![CLLocationManager locationServicesEnabled]) {
-    reject(@"E_LOCATION_DISABLED", @"Enable device location services before going Online.", nil);
-    return;
-  }
-  if (self.locationManager.authorizationStatus != kCLAuthorizationStatusAuthorizedAlways) {
-    reject(@"E_LOCATION_PERMISSION", @"Always location permission is required for background driver tracking.", nil);
-    return;
-  }
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if ([UIApplication sharedApplication].applicationState != UIApplicationStateActive) {
+      reject(@"E_FOREGROUND_REQUIRED", @"Start tracking from the visible Driver app after the driver chooses Online.", nil);
+      return;
+    }
+    if ([sessionId stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length == 0) {
+      reject(@"E_INVALID_SESSION", @"A non-empty authorized tracking session ID is required.", nil);
+      return;
+    }
+    if (![CLLocationManager locationServicesEnabled]) {
+      reject(@"E_LOCATION_DISABLED", @"Enable device location services before going Online.", nil);
+      return;
+    }
+    if (self.locationManager.authorizationStatus != kCLAuthorizationStatusAuthorizedAlways) {
+      reject(@"E_LOCATION_PERMISSION", @"Always location permission is required for background driver tracking.", nil);
+      return;
+    }
 
-  self.activeSessionId = sessionId;
-  [[NSUserDefaults standardUserDefaults] setObject:sessionId forKey:kActiveSessionKey];
-  self.locationManager.allowsBackgroundLocationUpdates = YES;
-  self.locationManager.showsBackgroundLocationIndicator = YES;
-  [self.locationManager startUpdatingLocation];
-  self.trackingActive = YES;
-  resolve(nil);
+    self.activeSessionId = sessionId;
+    [[NSUserDefaults standardUserDefaults] setObject:sessionId forKey:kActiveSessionKey];
+    self.locationManager.allowsBackgroundLocationUpdates = YES;
+    self.locationManager.showsBackgroundLocationIndicator = YES;
+    [self.locationManager startUpdatingLocation];
+    self.trackingActive = YES;
+    resolve(nil);
+  });
 }
 
 - (void)stop:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
-  [self.locationManager stopUpdatingLocation];
-  self.locationManager.allowsBackgroundLocationUpdates = NO;
-  self.locationManager.showsBackgroundLocationIndicator = NO;
-  self.trackingActive = NO;
-  self.activeSessionId = nil;
-  [[NSUserDefaults standardUserDefaults] removeObjectForKey:kActiveSessionKey];
-  resolve(nil);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [self.locationManager stopUpdatingLocation];
+    self.locationManager.allowsBackgroundLocationUpdates = NO;
+    self.locationManager.showsBackgroundLocationIndicator = NO;
+    self.trackingActive = NO;
+    self.activeSessionId = nil;
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:kActiveSessionKey];
+    resolve(nil);
+  });
 }
 
 - (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations
