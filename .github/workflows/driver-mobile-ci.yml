@@ -4,10 +4,12 @@ on:
   push:
     branches: [dev]
     paths:
+      - ".nvmrc"
       - "apps/driver-mobile/**"
       - ".github/workflows/driver-mobile-ci.yml"
   pull_request:
     paths:
+      - ".nvmrc"
       - "apps/driver-mobile/**"
       - ".github/workflows/driver-mobile-ci.yml"
 
@@ -26,10 +28,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 26
+      - name: Set up pinned Node.js and npm
         uses: actions/setup-node@v4
         with:
-          node-version: "26"
+          node-version-file: ".nvmrc"
+
+      - name: Verify npm version
+        run: test "$(npm --version)" = "11.21.3"
 
       - name: Install locked dependencies
         run: npm ci --prefix apps/driver-mobile --no-audit --no-fund
