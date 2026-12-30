@@ -30,26 +30,32 @@ Phase 02 — Project Foundation.
   - Typed LocationTracking contract for future native modules.
   - Jest render test configuration.
   - Native Android/iOS generated projects are not yet present.
+- Toolchain and lockfiles:
+  - `.nvmrc` pins Node 26.15.0.
+  - npm 11.21.3 is declared in root and driver package manifests.
+  - Root `package-lock.json` and Driver Mobile `package-lock.json` are committed and fetched back from GitHub.
+  - Web and mobile CI now use `npm ci`.
 - GitHub Actions workflows for backend, web, and driver mobile.
 
 ## CI evidence
 - Backend CI run 1 completed SUCCESS. Maven verify and context-load test passed.
-- Web CI run 3 completed SUCCESS. Both web apps passed TypeScript typecheck and Vite production build.
-- Driver Mobile CI verification job completed SUCCESS. TypeScript typecheck and Jest render test passed.
+- Web CI completed SUCCESS with locked npm dependencies, typecheck, and Vite production builds.
+- Driver Mobile CI completed SUCCESS with locked npm dependencies, TypeScript typecheck, and Jest render test.
 - Earlier Web CI failure caused by an unresolved template identifier was fixed.
 - Earlier Driver Mobile CI failure caused by an unsupported StatusBar backgroundColor prop was fixed.
-- Lockfile commit jobs encountered concurrent updates to branch dev. The workflows were updated to fetch/rebase and retry. Confirm both lockfiles are committed before treating dependency installation as reproducible.
+- A follow-up CI run is validating the exact Node/npm pin.
+- Backend CI now generates Maven Wrapper 3.3.4 pinned to Maven 3.10.3, runs verify and checksum lockdown, and commits wrapper files. That job is pending.
 
 ## Verification limitations
 - No local checkout was performed in this environment.
 - Backend CI verified Maven compilation and tests, but no deployed runtime HTTP smoke test was performed.
 - No Android Gradle build, iOS Xcode build, emulator, simulator, or physical-device test has run.
 - No database, Redis, Kafka, routing provider, authentication, or business workflow has been implemented.
-- Maven Wrapper has not yet been generated.
+- Maven Wrapper generation/checksum verification has not completed yet.
 
 ## Open risks and next work
-- Confirm root package-lock.json and apps/driver-mobile/package-lock.json are committed by CI.
-- Generate and verify Maven Wrapper.
+- Confirm pinned Node/npm CI runs pass.
+- Confirm Maven Wrapper scripts, Maven 3.10.3 distribution checksum, and wrapper-based build pass.
 - Generate native Android/iOS projects from the official React Native 0.89.1 template, then test native builds.
 - Implement native location collection, permission handling, offline persistence, batch sync, and session revocation.
 - Add PostgreSQL/PostGIS migrations and local infrastructure only after version/schema decisions.
@@ -57,4 +63,4 @@ Phase 02 — Project Foundation.
 - Define measurable workload profile for the 1M concurrent connection objective.
 
 ## Exact next task
-Verify both npm lockfile commits. Then generate Maven Wrapper and the Android/iOS native project structure from the React Native 0.89.1 template, and integrate platform-specific background-location modules behind the existing TypeScript contract.
+Verify pinned toolchain and Maven Wrapper CI. Then generate Android/iOS native project structure from the React Native 0.89.1 template and integrate platform-specific background-location modules behind the existing TypeScript contract.
