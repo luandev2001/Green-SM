@@ -4,7 +4,7 @@
 **Status:** Initial requirements and architecture baseline recorded. Stakeholder sign-off and detailed workload/SLA approval remain open.
 
 ## Phase 02 — Project Foundation
-**Status:** In progress.
+**Status:** In progress — web/backend foundation is verified; native location integration is implemented as an initial code baseline and awaits native build/device validation.
 
 ### Completed with CI evidence
 1. Repository documentation, ADR baseline, monorepo structure, and stable task/session tracking.
@@ -14,11 +14,16 @@
 5. Passenger/Admin typecheck and production builds passed.
 6. React Native 0.89.1 JavaScript/TypeScript shell and unit test passed.
 7. Generated Android and iOS native project scaffolds from the official React Native Community CLI template.
+8. Added a typed React Native Turbo Native Module specification and application adapter for native location tracking.
+9. Implemented an Android location foreground service, runtime permission request, visible notification with Go Offline action, and SQLite location queue.
+10. Implemented an iOS Core Location module, Always permission flow, location background mode, and SQLite queue with iOS file protection.
+11. Added 15-minute queue retention, batch reads capped at 500, sequence-based acknowledgement, and adapter validation tests.
 
 ### In progress
-1. Verify Android Gradle and iOS Xcode native builds in CI.
-2. Add native location permissions and background service only with the complete consent and lifecycle workflow.
-3. Implement native background-location adapters behind the typed TypeScript contract.
+1. Verify generated Codegen interfaces and Android/iOS native compilation; CI is useful evidence but does not block parallel development.
+2. Run native location lifecycle tests on physical Android and iOS devices.
+3. Connect Online/Offline to authenticated backend-issued tracking sessions.
+4. Implement durable batch upload, idempotent server ingestion, retry/backoff, and acknowledgement only after server commit.
 4. Add PostgreSQL/PostGIS migrations and local infrastructure.
 5. Complete observability, API conventions, CI coverage, and operational smoke tests.
 6. Verify all builds and update session handoff.
