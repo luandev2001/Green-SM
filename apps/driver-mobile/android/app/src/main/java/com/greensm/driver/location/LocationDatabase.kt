@@ -1,5 +1,6 @@
 package com.greensm.driver.location
 
+import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
@@ -22,21 +23,30 @@ internal class LocationDatabase(context: Context) :
         accuracy_meters REAL,
         speed_meters_per_second REAL,
         heading_degrees REAL,
-        recorded_at TEXT NOT NULL
+        recorded_at TEXT NOT NULL,
+        recorded_at_epoch_ms INTEGER NOT NULL
       )
       """.trimIndent(),
     )
     db.execSQL("CREATE INDEX idx_location_samples_session_sequence ON location_samples(session_id, sequence)")
+    db.execSQL("CREATE INDEX idx_location_samples_recorded_at ON location_samples(recorded_at_epoch_ms)")
   }
 
   override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
     if (oldVersion < 2) {
-      db.execSQL("CREATE INDEX IF NOT EXISTS idx_location_samples_session_sequence ON location_samples(session_id, sequence)")
+      db.execSQL("ALTER TABLE location_samples ADD COLUMN recorded_at_epoch_ms INTEGER NOT NULL DEFAULT 0")
+      db.execSQL("CREATE INDEX IF NOT EXISTS idx_location_samples_recorded_at ON location_samples(recorded_at_epoch_ms)")
     }
   }
 
   fun append(sessionId: String, location: Location): Long {
-    val values = android.content.ContentValues().apply {
+    val db = writableDatabase
+    db.delete(
+      "location_samples",
+      "recorded_at_epoch_ms < ?",
+      arrayOf((System.currentTimeMillis() - QUEUE_RETENTION_MS).toString()),
+    )
+    val values = ContentValues().apply {
       put("session_id", sessionId)
       put("latitude", location.latitude)
       put("longitude", location.longitude)
@@ -44,8 +54,9 @@ internal class LocationDatabase(context: Context) :
       if (location.hasSpeed()) put("speed_meters_per_second", location.speed)
       if (location.hasBearing()) put("heading_degrees", location.bearing)
       put("recorded_at", Instant.ofEpochMilli(location.time).toString())
+      put("recorded_at_epoch_ms", location.time)
     }
-    return writableDatabase.insertOrThrow("location_samples", null, values)
+    return db.insertOrThrow("location_samples", null, values)
   }
 
   fun pendingBatch(limit: Int): String {
@@ -87,7 +98,8 @@ internal class LocationDatabase(context: Context) :
 
   companion object {
     private const val DATABASE_NAME = "driver-location.db"
-    private const val DATABASE_VERSION = 1
+    private const val DATABASE_VERSION = 2
     private const val MAX_BATCH_SIZE = 500
+    private const val QUEUE_RETENTION_MS = 15 * 60 * 1000L
   }
 }
