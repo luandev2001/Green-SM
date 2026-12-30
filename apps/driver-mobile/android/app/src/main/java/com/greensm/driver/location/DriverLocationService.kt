@@ -109,6 +109,23 @@ class DriverLocationService : Service(), LocationListener {
 
   override fun onLocationChanged(location: Location) {
     val sessionId = activeSessionId ?: return
+    if (!hasLocationPermission()) {
+      Log.w(TAG, "Location permission was revoked while tracking")
+      clearActiveSession()
+      stopSelf()
+      return
+    }
+
+    val now = System.currentTimeMillis()
+    if (location.time <= 0L || location.time < now - MAX_LOCATION_AGE_MS || location.time > now + MAX_FUTURE_CLOCK_SKEW_MS) {
+      Log.w(TAG, "Discarding a location sample outside the accepted time window")
+      return
+    }
+    if (location.hasAccuracy() && location.accuracy > MAX_ACCEPTED_ACCURACY_METERS) {
+      Log.w(TAG, "Discarding a location sample with insufficient accuracy")
+      return
+    }
+
     try {
       locationDatabase.append(sessionId, location)
     } catch (exception: RuntimeException) {
@@ -202,5 +219,8 @@ class DriverLocationService : Service(), LocationListener {
     private const val STOP_REQUEST_CODE = 4104
     private const val LOCATION_INTERVAL_MS = 5_000L
     private const val MIN_DISTANCE_METERS = 10f
+    private const val MAX_LOCATION_AGE_MS = 15 * 60 * 1000L
+    private const val MAX_FUTURE_CLOCK_SKEW_MS = 60 * 1000L
+    private const val MAX_ACCEPTED_ACCURACY_METERS = 1_000f
   }
 }
