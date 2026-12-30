@@ -394,6 +394,7 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
   [[NSFileManager defaultManager] setAttributes:@{NSFileProtectionKey: NSFileProtectionCompleteUntilFirstUserAuthentication}
                                     ofItemAtPath:databaseURL.path
                                            error:nil];
+  [databaseURL setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
   return database;
 }
 
