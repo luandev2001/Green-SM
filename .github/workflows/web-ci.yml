@@ -4,6 +4,7 @@ on:
   push:
     branches: [dev]
     paths:
+      - ".nvmrc"
       - "apps/passenger-web/**"
       - "apps/admin-web/**"
       - "package.json"
@@ -12,6 +13,7 @@ on:
       - ".github/workflows/web-ci.yml"
   pull_request:
     paths:
+      - ".nvmrc"
       - "apps/passenger-web/**"
       - "apps/admin-web/**"
       - "package.json"
@@ -34,10 +36,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 26
+      - name: Set up pinned Node.js and npm
         uses: actions/setup-node@v4
         with:
-          node-version: "26"
+          node-version-file: ".nvmrc"
+
+      - name: Verify npm version
+        run: test "$(npm --version)" = "11.21.3"
 
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
