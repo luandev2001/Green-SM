@@ -26,31 +26,18 @@ class NativeLocationTrackingModule(
     val granted = hasLocationPermission()
     val preferences = context.getSharedPreferences(DriverLocationService.PREFERENCES, android.content.Context.MODE_PRIVATE)
     val sessionId = preferences.getString(DriverLocationService.KEY_ACTIVE_SESSION, null)
-    val locationManager = context.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
-    val locationEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-      locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
     val state = when {
       !granted -> "permission-required"
-      !locationEnabled && !sessionId.isNullOrBlank() -> "degraded"
       DriverLocationService.isRunning -> "active"
       !sessionId.isNullOrBlank() -> "degraded"
       else -> "stopped"
     }
-    val permission = if (granted) "foreground" else "denied"
-    val database = LocationDatabase(context)
-    val lastRecordedAt = database.latestRecordedAt()
-    database.close()
-    val reason = when (state) {
-      "permission-required" -> "Location permission is not granted."
-      "degraded" -> if (!locationEnabled) "Device location services are disabled." else "The service was interrupted and must be restarted from the visible app."
-      else -> null
-    }
     promise.resolve(
       JSONObject()
         .put("state", state)
-        .put("permission", permission)
-        .put("lastRecordedAt", lastRecordedAt ?: JSONObject.NULL)
-        .put("reason", reason ?: JSONObject.NULL)
+        .put("permission", if (granted) "foreground" else "denied")
+        .put("lastRecordedAt", JSONObject.NULL)
+        .put("reason", if (state == "degraded") "The service was interrupted and needs to be restarted from the visible app." else JSONObject.NULL)
         .toString(),
     )
   }
@@ -71,7 +58,6 @@ class NativeLocationTrackingModule(
       promise.reject("E_PERMISSION_ACTIVITY", "The current activity cannot receive Android runtime permission results.")
       return
     }
-
     if (permissionPromise != null) {
       promise.reject("E_PERMISSION_IN_PROGRESS", "A location permission request is already in progress.")
       return
@@ -91,7 +77,6 @@ class NativeLocationTrackingModule(
     grantResults: IntArray,
   ): Boolean {
     if (requestCode != LOCATION_PERMISSION_REQUEST) return false
-
     val promise = permissionPromise
     permissionPromise = null
     if (grantResults.any { it == PackageManager.PERMISSION_GRANTED } || hasLocationPermission()) {
@@ -130,11 +115,7 @@ class NativeLocationTrackingModule(
       val intent = Intent(context, DriverLocationService::class.java)
         .setAction(DriverLocationService.ACTION_START)
         .putExtra(DriverLocationService.EXTRA_SESSION_ID, sessionId)
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        context.startForegroundService(intent)
-      } else {
-        context.startService(intent)
-      }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
       promise.resolve(null)
     } catch (exception: SecurityException) {
       promise.reject("E_FOREGROUND_SERVICE_PERMISSION", "Android rejected the location foreground service start.", exception)
@@ -144,33 +125,38 @@ class NativeLocationTrackingModule(
   }
 
   override fun stop(promise: Promise) {
-    context.stopService(Intent(context, DriverLocationService::class.java))
-    context.getSharedPreferences(DriverLocationService.PREFERENCES, android.content.Context.MODE_PRIVATE)
+    val cleared = context.getSharedPreferences(DriverLocationService.PREFERENCES, android.content.Context.MODE_PRIVATE)
       .edit()
       .remove(DriverLocationService.KEY_ACTIVE_SESSION)
-      .apply()
-    promise.resolve(null)
+      .commit()
+    context.stopService(Intent(context, DriverLocationService::class.java))
+    if (cleared) {
+      promise.resolve(null)
+    } else {
+      promise.reject("E_SESSION_CLEAR", "Location tracking was stopped, but the persisted session state could not be cleared.")
+    }
   }
 
   override fun getPendingBatch(limit: Double, promise: Promise) {
+    val database = LocationDatabase(context)
     try {
-      val database = LocationDatabase(context)
-      val batch = database.pendingBatch(limit.toInt())
-      database.close()
-      promise.resolve(batch)
+      promise.resolve(database.pendingBatch(limit.toInt()))
     } catch (exception: RuntimeException) {
       promise.reject("E_LOCATION_QUEUE_READ", "Unable to read pending location samples.", exception)
+    } finally {
+      database.close()
     }
   }
 
   override fun acknowledgeBatch(sequenceThrough: Double, promise: Promise) {
+    val database = LocationDatabase(context)
     try {
-      val database = LocationDatabase(context)
       database.acknowledge(sequenceThrough.toLong())
-      database.close()
       promise.resolve(null)
     } catch (exception: RuntimeException) {
       promise.reject("E_LOCATION_QUEUE_ACK", "Unable to acknowledge uploaded location samples.", exception)
+    } finally {
+      database.close()
     }
   }
 
