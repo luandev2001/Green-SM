@@ -37,6 +37,11 @@
 	<string>When you are using the Driver app, Green SM uses your location to support pickup and trip navigation. Location sharing begins only after you explicitly choose Online.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>When you choose Online, Green SM may continue receiving your location in the background to keep your driver availability current and support an active trip. Go Offline to stop location sharing.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>DriverNavigation</key>
+		<string>Precise location is required while you are Online to match nearby trips and guide pickup and navigation.</string>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
