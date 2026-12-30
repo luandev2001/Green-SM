@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A10C0004A10C0004A10C0004 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A10C0005A10C0005A10C0005 /* libsqlite3.tbd */; };
 		A10C0001A10C0001A10C0001 /* GreenSMNativeLocationTracking.mm in Sources */ = {isa = PBXBuildFile; fileRef = A10C0002A10C0002A10C0002 /* GreenSMNativeLocationTracking.mm */; };
 		0C80B921A6F3F58F76C31292 /* libPods-GreenSMDriver.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-GreenSMDriver.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
@@ -16,6 +17,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A10C0005A10C0005A10C0005 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
 		A10C0002A10C0002A10C0002 /* GreenSMNativeLocationTracking.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = GreenSMNativeLocationTracking.mm; sourceTree = "<group>"; };
 		A10C0003A10C0003A10C0003 /* GreenSMNativeLocationTracking.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GreenSMNativeLocationTracking.h; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* GreenSMDriver.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GreenSMDriver.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -37,6 +39,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0C80B921A6F3F58F76C31292 /* libPods-GreenSMDriver.a in Frameworks */,
+				A10C0004A10C0004A10C0004 /* libsqlite3.tbd in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -62,6 +65,7 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
+				A10C0005A10C0005A10C0005 /* libsqlite3.tbd */,
 				5DCACB8F33CDC322A6C60F78 /* libPods-GreenSMDriver.a */,
 			);
 			name = Frameworks;
