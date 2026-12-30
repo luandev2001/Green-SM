@@ -15,7 +15,7 @@ Phase 02 — Project Foundation; native background-location implementation has s
 - Default branch: dev.
 
 ## Implemented and committed
-- Full project documentation baseline and ADR-001 through ADR-011.
+- Full project documentation baseline and ADR-001 through ADR-013.
 - Backend scaffold under backend/platform-api:
   - Spring Boot 4.0.10 Maven project targeting Java 21.
   - PlatformApiApplication entry point.
@@ -70,4 +70,4 @@ Phase 02 — Project Foundation; native background-location implementation has s
 - Define measurable workload profile for the 1M concurrent connection objective.
 
 ## Exact next task
-Connect the native location boundary to the Driver Online/Offline lifecycle after defining authenticated session APIs; then implement idempotent batch upload and server acknowledgement. In parallel, validate native builds and run Android/iOS physical-device lifecycle tests. CI is evidence, not a phase gate during early development.
+Review and approve ADR-012/ADR-013 and the proposed API-001 through API-005 contracts. Then select exact PostgreSQL/PostGIS/Flyway versions, implement migrations and authenticated driver/device sessions, and connect Online/Offline plus durable location batch ingestion. In parallel, validate native builds and physical-device lifecycle behavior. CI is evidence, not a phase gate during early development.
