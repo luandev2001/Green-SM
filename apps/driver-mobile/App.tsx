@@ -4,7 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" backgroundColor="#f5faf7" />
+      <StatusBar barStyle="dark-content" />
       <SafeAreaView style={styles.screen}>
         <View style={styles.header}>
           <View style={styles.brandMark}>
