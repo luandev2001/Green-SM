@@ -1,12 +1,12 @@
 # Green SM Platform
 
-A hybrid ride-hailing platform foundation.
+A hybrid ride-hailing platform.
 
 ## Platform
-- Passenger: React web application.
-- Admin: React web application.
-- Driver: React Native application with native Android and iOS background-location integration.
-- Backend: Java 21 and Spring Boot 3.x, initially organized as a modular monolith.
+- Passenger: React + TypeScript web application.
+- Admin: React + TypeScript web application.
+- Driver: React Native + TypeScript application with native Android and iOS background-location integration.
+- Backend: Java 21 + Spring Boot 4.0.10, initially organized as a domain-oriented modular monolith.
 
 ## Repository layout
 ```text
@@ -24,13 +24,19 @@ infrastructure/
 docs/
 ```
 
-The application and infrastructure directories currently contain placeholders only. They are not executable projects yet.
-
 ## Project documentation
-See docs/ for architecture decisions, technology baseline, implementation plan, task tracking, and session handoff.
+See [docs/](docs/) for requirements, architecture, ADRs, technology baseline, implementation plan, task tracking, and session handoff.
 
-## Status
-The repository baseline is being established. Technology versions and executable application scaffolds must be pinned and verified in their respective implementation tasks. No build or test result is claimed by this documentation-only initialization.
+## Backend quick start
+Requirements: JDK 21 and Maven 3.6.3+.
+
+```bash
+mvn -f backend/platform-api/pom.xml verify
+mvn -f backend/platform-api/pom.xml spring-boot:run
+```
+
+API smoke endpoint: `GET /api/v1/system/ping`.
+Health endpoint: `GET /actuator/health`.
 
 ## Engineering principles
 - Repository first; reuse before build.
@@ -38,3 +44,6 @@ The repository baseline is being established. Technology versions and executable
 - Traceability from requirement to design, implementation, test, and evidence.
 - Security, privacy, observability, testability, and operational readiness are baseline concerns.
 - Mark work DONE only after acceptance criteria and verification evidence exist.
+
+## Current status
+The documentation baseline and initial backend source scaffold are committed on `dev`. Builds, tests, and runtime behavior are not considered verified until CI evidence is available.
