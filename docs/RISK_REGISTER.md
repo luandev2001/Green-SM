@@ -12,3 +12,7 @@
 | RISK-008 | 1M connection objective is underspecified | High | Approve workload model and benchmark components independently |
 | RISK-009 | External routing provider outage or quota exhaustion | Medium | Timeout, fallback, circuit breaking, quota monitoring |
 | RISK-010 | Location history storage growth | High | Partitioning, retention, archival, and deletion policy |
+| RISK-011 | Background tracking is interrupted by OS/device policy | High | Expose degraded status, keep native service visible, validate device matrix; never promise uninterrupted tracking |
+| RISK-012 | Local location queue contains sensitive data | High | App-private SQLite, OS file protection, 15-minute retention, no logging of coordinates, server authorization and deletion policy |
+| RISK-013 | Native module and Codegen API mismatch | High | Pin React Native 0.89.1, use generated spec as source of truth, run Codegen and platform builds |
+| RISK-014 | Native samples are not uploaded or acknowledged | High | Keep upload separate from collection; acknowledge only after server durable commit and idempotent response |
