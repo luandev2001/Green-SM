@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -31,6 +32,12 @@ class DriverLocationService : Service(), LocationListener {
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == ACTION_STOP) {
+      clearActiveSession()
+      stopSelf()
+      return START_NOT_STICKY
+    }
+
     val requestedSessionId = intent?.getStringExtra(EXTRA_SESSION_ID)
       ?: getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_ACTIVE_SESSION, null)
 
@@ -40,6 +47,7 @@ class DriverLocationService : Service(), LocationListener {
     }
 
     if (!hasLocationPermission()) {
+      Log.e(TAG, "Location permission is not granted")
       stopSelf()
       return START_NOT_STICKY
     }
@@ -64,10 +72,12 @@ class DriverLocationService : Service(), LocationListener {
       requestLocationUpdates()
     } catch (exception: SecurityException) {
       Log.e(TAG, "Location permission was revoked while starting the service", exception)
+      clearActiveSession()
       stopSelf()
       return START_NOT_STICKY
     } catch (exception: RuntimeException) {
       Log.e(TAG, "Unable to start the location foreground service", exception)
+      clearActiveSession()
       stopSelf()
       return START_NOT_STICKY
     }
@@ -120,6 +130,14 @@ class DriverLocationService : Service(), LocationListener {
     super.onDestroy()
   }
 
+  private fun clearActiveSession() {
+    activeSessionId = null
+    getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+      .edit()
+      .remove(KEY_ACTIVE_SESSION)
+      .apply()
+  }
+
   private fun hasLocationPermission(): Boolean {
     val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
     val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -146,12 +164,20 @@ class DriverLocationService : Service(), LocationListener {
       @Suppress("DEPRECATION")
       Notification.Builder(this)
     }
+    val stopIntent = Intent(this, DriverLocationService::class.java).setAction(ACTION_STOP)
+    val stopPendingIntent = PendingIntent.getService(
+      this,
+      STOP_REQUEST_CODE,
+      stopIntent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
     return builder
       .setSmallIcon(android.R.drawable.ic_menu_mylocation)
       .setContentTitle("Green SM Driver is Online")
       .setContentText("Location sharing is active. Go Offline to stop.")
       .setOngoing(true)
       .setCategory(Notification.CATEGORY_SERVICE)
+      .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Go Offline", stopPendingIntent)
       .build()
   }
 
@@ -167,6 +193,7 @@ class DriverLocationService : Service(), LocationListener {
     private const val TAG = "DriverLocationService"
     private const val CHANNEL_ID = "driver-location"
     private const val NOTIFICATION_ID = 4102
+    private const val STOP_REQUEST_CODE = 4104
     private const val LOCATION_INTERVAL_MS = 5_000L
     private const val MIN_DISTANCE_METERS = 10f
   }
