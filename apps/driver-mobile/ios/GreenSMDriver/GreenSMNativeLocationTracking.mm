@@ -48,27 +48,29 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
 - (void)getStatus:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
-  CLAuthorizationStatus authorization = self.locationManager.authorizationStatus;
-  NSString *permission = [self permissionNameForStatus:authorization];
-  BOOL permissionDenied = authorization == kCLAuthorizationStatusDenied || authorization == kCLAuthorizationStatusRestricted;
-  NSString *state = permissionDenied
-    ? @"permission-required"
-    : (self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped"));
-  NSString *reason = [state isEqualToString:@"permission-required"]
-    ? @"Location permission is denied or restricted."
-    : ([state isEqualToString:@"degraded"]
-       ? @"The app was interrupted; reopen the Driver app and restore the Online session."
-       : (![CLLocationManager locationServicesEnabled] ? @"Device location services are disabled." : @""));
+  dispatch_async(dispatch_get_main_queue(), ^{
+    CLAuthorizationStatus authorization = self.locationManager.authorizationStatus;
+    NSString *permission = [self permissionNameForStatus:authorization];
+    BOOL permissionDenied = authorization == kCLAuthorizationStatusDenied || authorization == kCLAuthorizationStatusRestricted;
+    NSString *state = permissionDenied
+      ? @"permission-required"
+      : (self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped"));
+    NSString *reason = [state isEqualToString:@"permission-required"]
+      ? @"Location permission is denied or restricted."
+      : ([state isEqualToString:@"degraded"]
+         ? @"The app was interrupted; reopen the Driver app and restore the Online session."
+         : (![CLLocationManager locationServicesEnabled] ? @"Device location services are disabled." : @""));
 
-  NSDictionary *status = @{
-    @"state": state,
-    @"permission": permission,
-    @"lastRecordedAt": self.locationManager.location.timestamp
-      ? [[NSISO8601DateFormatter new] stringFromDate:self.locationManager.location.timestamp]
-      : (id)[NSNull null],
-    @"reason": reason.length > 0 ? reason : (id)[NSNull null]
-  };
-  resolve([self jsonStringFromObject:status]);
+    NSDictionary *status = @{
+      @"state": state,
+      @"permission": permission,
+      @"lastRecordedAt": self.locationManager.location.timestamp
+        ? [[NSISO8601DateFormatter new] stringFromDate:self.locationManager.location.timestamp]
+        : (id)[NSNull null],
+      @"reason": reason.length > 0 ? reason : (id)[NSNull null]
+    };
+    resolve([self jsonStringFromObject:status]);
+  });
 }
 
 - (void)requestPermission:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
