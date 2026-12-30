@@ -35,7 +35,6 @@ Phase 02 — Project Foundation.
   - npm 11.21.3 is declared in root and driver package manifests.
   - Root `package-lock.json` and Driver Mobile `package-lock.json` are committed and fetched back from GitHub.
   - Web and mobile CI use `npm ci`.
-- GitHub Actions workflows for backend, web, and driver mobile.
 
 ## CI evidence
 - Backend verification passed: Maven compile/test/package and one Spring context-load test passed.
@@ -43,10 +42,10 @@ Phase 02 — Project Foundation.
 - Driver Mobile CI passed with locked dependencies, exact Node/npm version checks, TypeScript typecheck, and Jest render test.
 - Earlier Web CI failure caused by an unresolved template identifier was fixed.
 - Earlier Driver Mobile CI failure caused by an unsupported StatusBar backgroundColor prop was fixed.
-- Maven Wrapper generation attempt:
-  - Plugin 3.3.4 generated the wrapper and `./mvnw verify` passed.
-  - Checksum lockdown failed because plugin 3.3.4 does not expose the lockdown goal.
-  - Workflow corrected to Maven Wrapper Plugin 3.4.0; next run is queued.
+- Maven Wrapper:
+  - Plugin 3.3.4 generated wrapper files and `./mvnw verify` passed.
+  - Checksum lockdown failed because plugin 3.3.4 does not expose that goal.
+  - Backend workflow corrected to Maven Wrapper Plugin 3.4.0 and Maven 3.10.3. The new generation/verification/checksum job is currently running.
 
 ## Verification limitations
 - No local checkout was performed in this environment.
