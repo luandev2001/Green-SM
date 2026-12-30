@@ -40,3 +40,50 @@ jobs:
 
       - name: Verify backend
         run: mvn --batch-mode --no-transfer-progress -f backend/platform-api/pom.xml verify
+
+  generate-wrapper:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Maven
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes maven
+
+      - name: Generate and verify Maven Wrapper
+        working-directory: backend/platform-api
+        run: |
+          mvn --batch-mode org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper -Dmaven=3.10.3 -Dtype=only-script
+          ./mvnw --batch-mode --no-transfer-progress verify
+          ./mvnw --batch-mode org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:lockdown
+
+      - name: Commit wrapper files
+        run: |
+          git add backend/platform-api/mvnw backend/platform-api/mvnw.cmd backend/platform-api/.mvn/wrapper/maven-wrapper.properties
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build(backend): add pinned Maven Wrapper"
+            for attempt in 1 2 3; do
+              git fetch origin dev
+              git rebase origin/dev
+              if git push origin HEAD:dev; then
+                exit 0
+              fi
+              sleep 2
+            done
+            exit 1
+          fi
