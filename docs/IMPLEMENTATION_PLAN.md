@@ -7,21 +7,21 @@
 **Status:** In progress.
 
 ### Completed with CI evidence
-1. Repository documentation, ADR baseline, and monorepo directory structure.
-2. Spring Boot 4.0.10 / Java 21 backend scaffold with Actuator and context-load test.
-3. Passenger Web and Admin Web React/TypeScript application shells.
-4. Backend CI verification passed.
-5. Passenger/Admin typecheck and production build passed.
+1. Repository documentation, ADR baseline, monorepo structure, and stable task/session tracking.
+2. Spring Boot 4.0.10 / Java 21 backend scaffold with Maven Wrapper, Actuator, and context-load test.
+3. Passenger Web and Admin Web React/TypeScript application shells with locked dependencies.
+4. Backend Maven Wrapper build verification passed.
+5. Passenger/Admin typecheck and production builds passed.
+6. React Native 0.89.1 JavaScript/TypeScript shell and unit test passed.
+7. Generated Android and iOS native project scaffolds from the official React Native Community CLI template.
 
 ### In progress
-1. Confirm npm lockfile commits and reproducible dependency installation.
-2. Generate Maven Wrapper and verify it.
-3. Complete React Native 0.89.1 application foundation.
-4. Generate Android and iOS native projects.
-5. Implement and test native background-location module boundaries.
-6. Add PostgreSQL/PostGIS migrations and local infrastructure.
-7. Complete CI coverage, health checks, observability, and smoke tests.
-8. Verify builds and update session handoff.
+1. Verify Android Gradle and iOS Xcode native builds in CI.
+2. Add native location permissions and background service only with the complete consent and lifecycle workflow.
+3. Implement native background-location adapters behind the typed TypeScript contract.
+4. Add PostgreSQL/PostGIS migrations and local infrastructure.
+5. Complete observability, API conventions, CI coverage, and operational smoke tests.
+6. Verify all builds and update session handoff.
 
 ## Phase 03 — Identity and Driver Management
 Implement authentication, authorization, passenger/driver profiles, driver verification, device and session management.
