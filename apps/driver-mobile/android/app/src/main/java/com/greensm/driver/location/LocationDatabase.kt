@@ -35,17 +35,14 @@ internal class LocationDatabase(context: Context) :
   override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
     if (oldVersion < 2) {
       db.execSQL("ALTER TABLE location_samples ADD COLUMN recorded_at_epoch_ms INTEGER NOT NULL DEFAULT 0")
+      db.execSQL("UPDATE location_samples SET recorded_at_epoch_ms = CAST(strftime('%s', recorded_at) AS INTEGER) * 1000 WHERE recorded_at_epoch_ms = 0")
       db.execSQL("CREATE INDEX IF NOT EXISTS idx_location_samples_recorded_at ON location_samples(recorded_at_epoch_ms)")
     }
   }
 
   fun append(sessionId: String, location: Location): Long {
     val db = writableDatabase
-    db.delete(
-      "location_samples",
-      "recorded_at_epoch_ms < ?",
-      arrayOf((System.currentTimeMillis() - QUEUE_RETENTION_MS).toString()),
-    )
+    pruneExpired(db)
     val values = ContentValues().apply {
       put("session_id", sessionId)
       put("latitude", location.latitude)
@@ -60,12 +57,9 @@ internal class LocationDatabase(context: Context) :
   }
 
   fun pendingBatch(limit: Int): String {
-    writableDatabase.delete(
-      "location_samples",
-      "recorded_at_epoch_ms < ?",
-      arrayOf((System.currentTimeMillis() - QUEUE_RETENTION_MS).toString()),
-    )
-    val rows = readableDatabase.query(
+    val db = readableDatabase
+    pruneExpired(db)
+    val rows = db.query(
       "location_samples",
       arrayOf("sequence", "session_id", "latitude", "longitude", "accuracy_meters", "speed_meters_per_second", "heading_degrees", "recorded_at"),
       null,
@@ -93,19 +87,19 @@ internal class LocationDatabase(context: Context) :
     }
   }
 
-  fun latestRecordedAt(): String? {
-    val cursor = readableDatabase.rawQuery(
-      "SELECT recorded_at FROM location_samples ORDER BY sequence DESC LIMIT 1",
-      null,
-    )
-    return cursor.use { if (it.moveToFirst()) it.getString(0) else null }
-  }
-
   fun acknowledge(sequenceThrough: Long) {
     writableDatabase.delete(
       "location_samples",
       "sequence <= ?",
       arrayOf(sequenceThrough.coerceAtLeast(0L).toString()),
+    )
+  }
+
+  private fun pruneExpired(db: SQLiteDatabase) {
+    db.delete(
+      "location_samples",
+      "recorded_at_epoch_ms < ?",
+      arrayOf((System.currentTimeMillis() - QUEUE_RETENTION_MS).toString()),
     )
   }
 
