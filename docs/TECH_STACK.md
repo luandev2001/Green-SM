@@ -24,7 +24,7 @@
 - Spring Boot 4.0.10 was released on November 20, 2026.
 - React stable documentation lists 19.3. Vite's official React + TypeScript template pins React 19.3.1, Vite 8.4.5, @vitejs/plugin-react 6.3.1, and TypeScript 7.1.2.
 - React Native's official 0.89-stable template pins React Native 0.89.1 and React 19.3.0.
-- React Native requires Node 22.11.0 or newer. Repository Node is pinned to 26.15.0 in `.nvmrc`; CI uses npm 11.21.3.
+- React Native requires Node 22.11.0 or newer. Repository Node is pinned to 26.15.0 in `.nvmrc`; CI verifies npm 11.21.3.
 
 ## Backend bootstrap dependencies
 - Parent POM: `org.springframework.boot:spring-boot-starter-parent:4.0.10`.
@@ -32,7 +32,7 @@
 - MVC: `spring-boot-starter-webmvc`.
 - Operations: `spring-boot-starter-actuator`.
 - Tests: `spring-boot-starter-test`.
-- Maven Wrapper is being generated with Apache Maven Wrapper Plugin 3.3.4 and Maven distribution 3.10.3; checksum lockdown and wrapper build verification are required before completion.
+- Maven Wrapper generation uses Apache Maven Wrapper Plugin 3.4.0 and Maven distribution 3.10.3. The 3.3.4 plugin version did not include the lockdown goal; the workflow was corrected to 3.4.0 and must pass generation, wrapper-based verify, and checksum lockdown before completion.
 
 ## Proposed supporting technologies
 | Area | Candidate | Status |
