@@ -24,22 +24,30 @@ infrastructure/
 docs/
 ```
 
+## Toolchain
+- Node.js: `.nvmrc` (26.15.0)
+- npm: 11.21.3
+- Java: 21
+- Maven: wrapper setup is being generated and verified.
+
 ## Backend
-Requirements: JDK 21 and Maven 3.6.3+.
+After Maven Wrapper is committed:
 
 ```bash
-mvn -f backend/platform-api/pom.xml verify
-mvn -f backend/platform-api/pom.xml spring-boot:run
+cd backend/platform-api
+./mvnw verify
+./mvnw spring-boot:run
 ```
 
 - API smoke endpoint: `GET /api/v1/system/ping`
 - Health endpoint: `GET /actuator/health`
 
 ## Web clients
-Requirements: Node.js 22.11.0 or newer.
+From repository root:
 
 ```bash
-npm install
+nvm use
+npm ci
 npm run typecheck
 npm run build
 ```
@@ -57,4 +65,4 @@ See [apps/driver-mobile/README.md](apps/driver-mobile/README.md) for the current
 - Mark work DONE only after acceptance criteria and verification evidence exist.
 
 ## Status
-Backend and web scaffolds are committed and passed their first CI verification. Driver mobile foundation is in progress; native platform projects and device testing remain open.
+Backend and web scaffolds are committed and passed CI verification. Driver mobile JavaScript/TypeScript foundation passed CI typecheck and render test; native platform projects and device testing remain open.
