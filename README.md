@@ -28,10 +28,10 @@ docs/
 - Node.js: `.nvmrc` (26.15.0)
 - npm: 11.21.3
 - Java: 21
-- Maven: wrapper setup is being generated and verified.
+- Maven: 3.10.3 via committed Maven Wrapper 3.4.0.
 
 ## Backend
-After Maven Wrapper is committed:
+From repository root:
 
 ```bash
 cd backend/platform-api
