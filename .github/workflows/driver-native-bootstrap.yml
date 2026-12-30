@@ -34,7 +34,7 @@ jobs:
 
       - name: Commit native project files
         run: |
-          git add apps/driver-mobile/android apps/driver-mobile/ios apps/driver-mobile/Gemfile apps/driver-mobile/.ruby-version apps/driver-mobile/.watchmanconfig apps/driver-mobile/react-native.config.js
+          git add apps/driver-mobile
           if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
