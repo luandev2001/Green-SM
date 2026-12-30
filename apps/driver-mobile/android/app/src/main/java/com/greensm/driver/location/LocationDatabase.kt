@@ -87,6 +87,14 @@ internal class LocationDatabase(context: Context) :
     }
   }
 
+  fun latestRecordedAt(): String? {
+    val cursor = readableDatabase.rawQuery(
+      "SELECT recorded_at FROM location_samples ORDER BY sequence DESC LIMIT 1",
+      null,
+    )
+    return cursor.use { if (it.moveToFirst()) it.getString(0) else null }
+  }
+
   fun acknowledge(sequenceThrough: Long) {
     writableDatabase.delete(
       "location_samples",
