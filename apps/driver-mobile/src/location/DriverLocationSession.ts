@@ -34,9 +34,16 @@ export class DriverLocationSessionManager {
       }
       try {
         await this.tracking.start(session.sessionId);
-      } catch (error) {
-        await this.tracking.stop().catch(() => undefined);
-        throw error;
+      } catch (startError) {
+        try {
+          await this.tracking.stop();
+        } catch (stopError) {
+          throw new AggregateError(
+            [startError, stopError],
+            'Native tracking failed to start and cleanup could not be confirmed.',
+          );
+        }
+        throw startError;
       }
     });
   }
