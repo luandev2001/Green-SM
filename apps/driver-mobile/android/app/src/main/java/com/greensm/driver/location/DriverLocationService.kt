@@ -92,22 +92,19 @@ class DriverLocationService : Service(), LocationListener {
       throw SecurityException("Location permission is not granted")
     }
 
-    val providers = locationManager.getProviders(true)
-      .filter { it == LocationManager.GPS_PROVIDER || it == LocationManager.NETWORK_PROVIDER }
+    val provider = when {
+      locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+      locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+      else -> null
+    } ?: throw IllegalStateException("No enabled location provider is available")
 
-    if (providers.isEmpty()) {
-      throw IllegalStateException("No enabled location provider is available")
-    }
-
-    providers.forEach { provider ->
-      locationManager.requestLocationUpdates(
-        provider,
-        LOCATION_INTERVAL_MS,
-        MIN_DISTANCE_METERS,
-        this,
-        locationThread.looper,
-      )
-    }
+    locationManager.requestLocationUpdates(
+      provider,
+      LOCATION_INTERVAL_MS,
+      MIN_DISTANCE_METERS,
+      this,
+      locationThread.looper,
+    )
   }
 
   override fun onLocationChanged(location: Location) {
