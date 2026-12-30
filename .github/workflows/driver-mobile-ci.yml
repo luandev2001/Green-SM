@@ -5,12 +5,10 @@ on:
     branches: [dev]
     paths:
       - "apps/driver-mobile/**"
-      - "!apps/driver-mobile/package-lock.json"
       - ".github/workflows/driver-mobile-ci.yml"
   pull_request:
     paths:
       - "apps/driver-mobile/**"
-      - "!apps/driver-mobile/package-lock.json"
       - ".github/workflows/driver-mobile-ci.yml"
 
 permissions:
@@ -33,45 +31,11 @@ jobs:
         with:
           node-version: "26"
 
-      - name: Install dependencies
-        run: npm install --prefix apps/driver-mobile --no-audit --no-fund
+      - name: Install locked dependencies
+        run: npm ci --prefix apps/driver-mobile --no-audit --no-fund
 
       - name: Typecheck React Native application
         run: npm run typecheck --prefix apps/driver-mobile
 
       - name: Run unit tests
         run: npm test --prefix apps/driver-mobile -- --runInBand
-
-  commit-lockfile:
-    if: github.event_name == 'push'
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 26
-        uses: actions/setup-node@v4
-        with:
-          node-version: "26"
-
-      - name: Generate and commit lockfile
-        run: |
-          npm install --prefix apps/driver-mobile --no-audit --no-fund
-          git add apps/driver-mobile/package-lock.json
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "build(driver): commit npm dependency lockfile"
-            for attempt in 1 2 3; do
-              git fetch origin dev
-              git rebase origin/dev
-              if git push origin HEAD:dev; then
-                exit 0
-              fi
-              sleep 2
-            done
-            exit 1
-          fi
