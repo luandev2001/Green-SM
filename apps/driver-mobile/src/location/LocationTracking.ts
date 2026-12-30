@@ -2,7 +2,8 @@ export type LocationPermission =
   | 'not-determined'
   | 'denied'
   | 'foreground'
-  | 'background';
+  | 'background'
+  | 'approximate';
 
 export type TrackingState =
   | 'stopped'
