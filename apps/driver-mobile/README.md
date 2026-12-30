@@ -15,8 +15,9 @@ The Android and iOS projects were generated from the official React Native Commu
 - `specs/NativeLocationTracking.ts` is the typed Codegen contract.
 - `src/location/LocationTracking.ts` defines the application-facing interface.
 - `src/location/NativeLocationTracking.ts` adapts and validates native JSON payloads.
+- `src/location/DriverLocationSession.ts` serializes explicit Online/Offline transitions, requires explicit consent and a backend-issued session ID, and fails closed if native startup cannot be cleaned up.
 - Android uses a native `location` foreground service, `LocationManager`, a persistent notification with a Go Offline action, and app-private SQLite queue.
-- iOS uses Core Location, staged When In Use / Always permission requests, the `location` background mode, and a SQLite queue protected with `NSFileProtectionCompleteUntilFirstUserAuthentication`.
+- iOS uses Core Location, staged When In Use / Always and temporary full-accuracy permission requests, the `location` background mode, and a SQLite queue protected with `NSFileProtectionCompleteUntilFirstUserAuthentication` and excluded from device backups.
 - Both queues retain at most 15 minutes of samples, expose batches up to 500 records, and delete records only through explicit sequence acknowledgement.
 - No third-party location dependency was added.
 
