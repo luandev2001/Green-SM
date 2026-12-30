@@ -25,20 +25,21 @@ class NativeLocationTrackingModule(
   override fun getStatus(promise: Promise) {
     try {
       val granted = hasLocationPermission()
+      val precise = hasPreciseLocationPermission()
       val preferences = context.getSharedPreferences(DriverLocationService.PREFERENCES, android.content.Context.MODE_PRIVATE)
       val sessionId = preferences.getString(DriverLocationService.KEY_ACTIVE_SESSION, null)
       val locationManager = context.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
       val locationEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
         locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
       val state = when {
-        !granted -> "permission-required"
+        !granted || !precise -> "permission-required"
         !locationEnabled && !sessionId.isNullOrBlank() -> "degraded"
         DriverLocationService.isRunning -> "active"
         !sessionId.isNullOrBlank() -> "degraded"
         else -> "stopped"
       }
       val reason = when (state) {
-        "permission-required" -> "Location permission is not granted."
+        "permission-required" -> if (granted && !precise) "Precise location permission is required for driver tracking." else "Location permission is not granted."
         "degraded" -> if (!locationEnabled) "Device location services are disabled." else "The service was interrupted and must be restarted from the visible app."
         else -> null
       }
@@ -51,7 +52,7 @@ class NativeLocationTrackingModule(
       promise.resolve(
         JSONObject()
           .put("state", state)
-          .put("permission", if (granted) "foreground" else "denied")
+          .put("permission", when { !granted -> "denied"; !precise -> "approximate"; else -> "foreground" })
           .put("lastRecordedAt", lastRecordedAt ?: JSONObject.NULL)
           .put("reason", reason ?: JSONObject.NULL)
           .toString(),
@@ -62,8 +63,12 @@ class NativeLocationTrackingModule(
   }
 
   override fun requestPermission(promise: Promise) {
-    if (hasLocationPermission()) {
+    if (hasPreciseLocationPermission()) {
       promise.resolve("foreground")
+      return
+    }
+    if (hasLocationPermission()) {
+      promise.resolve("approximate")
       return
     }
 
@@ -98,10 +103,10 @@ class NativeLocationTrackingModule(
     if (requestCode != LOCATION_PERMISSION_REQUEST) return false
     val promise = permissionPromise
     permissionPromise = null
-    if (grantResults.any { it == PackageManager.PERMISSION_GRANTED } || hasLocationPermission()) {
-      promise?.resolve("foreground")
-    } else {
-      promise?.resolve("denied")
+    when {
+      hasPreciseLocationPermission() -> promise?.resolve("foreground")
+      hasLocationPermission() -> promise?.resolve("approximate")
+      else -> promise?.resolve("denied")
     }
     return true
   }
@@ -113,6 +118,10 @@ class NativeLocationTrackingModule(
     }
     if (!hasLocationPermission()) {
       promise.reject("E_LOCATION_PERMISSION", "Location permission must be granted before going Online.")
+      return
+    }
+    if (!hasPreciseLocationPermission()) {
+      promise.reject("E_LOCATION_PRECISION", "Precise location permission is required before going Online.")
       return
     }
 
@@ -184,6 +193,9 @@ class NativeLocationTrackingModule(
     val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     return fine || coarse
   }
+
+  private fun hasPreciseLocationPermission(): Boolean =
+    context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
   companion object {
     const val NAME = "NativeLocationTracking"
