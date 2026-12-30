@@ -121,7 +121,7 @@ class DriverLocationService : Service(), LocationListener {
       Log.w(TAG, "Discarding a location sample outside the accepted time window")
       return
     }
-    if (location.hasAccuracy() && location.accuracy > MAX_ACCEPTED_ACCURACY_METERS) {
+    if (!location.hasAccuracy() || location.accuracy < 0f || location.accuracy > MAX_ACCEPTED_ACCURACY_METERS) {
       Log.w(TAG, "Discarding a location sample with insufficient accuracy")
       return
     }
@@ -221,6 +221,6 @@ class DriverLocationService : Service(), LocationListener {
     private const val MIN_DISTANCE_METERS = 10f
     private const val MAX_LOCATION_AGE_MS = 15 * 60 * 1000L
     private const val MAX_FUTURE_CLOCK_SKEW_MS = 60 * 1000L
-    private const val MAX_ACCEPTED_ACCURACY_METERS = 1_000f
+    private const val MAX_ACCEPTED_ACCURACY_METERS = 100f
   }
 }
