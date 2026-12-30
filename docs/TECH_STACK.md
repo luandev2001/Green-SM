@@ -5,24 +5,33 @@
 |---|---|
 | Backend language | Java 21 |
 | Backend framework | Spring Boot 4.0.10 |
-| Backend build | Maven |
-| Driver application framework | React Native 0.89 + TypeScript |
+| Backend build | Maven (Maven Wrapper remains open) |
+| Passenger/Admin | React 19.3.1 + TypeScript 7.1.2 |
+| Web bundler | Vite 8.4.5 + @vitejs/plugin-react 6.3.1 |
+| Driver application | React Native 0.89.1 + React 19.3.0 |
+| Driver language | TypeScript 6.0.3 |
 | Driver background location | Native Android and iOS integration |
-| Passenger/Admin | React 19.3 + TypeScript |
-| Web build tool | Vite 8.4 |
+| Node.js | 26.x in CI; app engines require >=22.11.0 |
 | Platform shape | Hybrid |
 | Initial backend architecture | Domain-oriented modular monolith |
 | Routing approach | Hybrid self-hosted and external provider |
 
-## Version research (2026-12-30)
+## Version compatibility evidence (2026-12-30)
 - Spring Boot 4.0.10 requires Java 17 or newer, supports through Java 27, and requires Spring Framework 7.0.11 or newer. Java 21 is within the supported range.
-- Spring Boot 4.0.10 supports Maven 3.6.3 or newer and Gradle 8.14+ / 9.x. This repository uses Maven.
-- Spring Boot 4 uses `spring-boot-starter-webmvc` for Spring MVC applications. The backend scaffold uses this starter rather than assuming the old starter naming.
+- Spring Boot 4.0.10 supports Maven 3.6.3 or newer and Gradle 8.14+ / 9.x.
+- Spring Boot 4 MVC starter is `spring-boot-starter-webmvc`; this is used by the backend scaffold.
 - Spring Boot 4.0.10 was released on November 20, 2026.
-- React 19.3 is the latest stable release documented by the React team.
-- Vite 8.4 is the current regular-patch release line.
-- React Native 0.89.x is an active release line.
-- React Native environment setup requires Node 22.11.0 or newer. Node 26.x is the selected LTS candidate; package manager and native build compatibility still require CI/device verification.
+- React stable documentation lists 19.3. Vite's official React + TypeScript template pins React 19.3.1, Vite 8.4.5, @vitejs/plugin-react 6.3.1, and TypeScript 7.1.2.
+- React Native's official 0.89-stable template pins React Native 0.89.1 and React 19.3.0.
+- React Native requires Node 22.11.0 or newer. CI uses Node 26.15.0 at the time of the first run.
+
+## Backend bootstrap dependencies
+- Parent POM: `org.springframework.boot:spring-boot-starter-parent:4.0.10`.
+- Java compiler release: 21.
+- MVC: `spring-boot-starter-webmvc`.
+- Operations: `spring-boot-starter-actuator`.
+- Tests: `spring-boot-starter-test`.
+- Maven minimum: 3.6.3. Current CI installs Maven on the runner; Maven Wrapper generation remains a follow-up.
 
 ## Proposed supporting technologies
 | Area | Candidate | Status |
@@ -38,17 +47,8 @@
 | Tracing | OpenTelemetry + Tempo | Proposed |
 | Load testing | k6 | Proposed |
 
-## Version policy
-Do not use floating latest tags for reproducible dependencies. Pin versions after compatibility, official documentation, security advisories, native toolchain requirements, and build verification. Do not upgrade major versions without explicit architecture review.
-
-## Backend bootstrap baseline
-- Parent POM: `org.springframework.boot:spring-boot-starter-parent:4.0.10`.
-- Java compiler release: 21.
-- MVC starter: `spring-boot-starter-webmvc`.
-- Operations starter: `spring-boot-starter-actuator`.
-- Test starter: `spring-boot-starter-test`.
-- Maven minimum: 3.6.3; CI installs Maven from the runner package manager.
-- The exact resolved transitive dependency tree and vulnerability posture remain to be verified by CI.
+## Reproducible dependency policy
+Direct web and mobile dependencies are pinned to exact versions. GitHub Actions workflows generate npm lockfiles on successful push builds and commit them in a separate least-privilege job. Confirm the lockfiles are present on the branch before treating installs as reproducible.
 
 ## Selection gates
 Before adding a dependency, record its purpose, supported versions, license, security posture, transitive dependencies, operational cost, and test strategy. Avoid adding infrastructure components without a concrete use case.
