@@ -1,0 +1,35 @@
+# Java / Maven
+**/target/
+.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+
+# Node / React
+node_modules/
+dist/
+build/
+coverage/
+.expo/
+.metro-health-check*
+*.tsbuildinfo
+
+# Native mobile
+**/.gradle/
+**/Pods/
+**/DerivedData/
+*.keystore
+*.jks
+local.properties
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
