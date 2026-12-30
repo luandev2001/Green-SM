@@ -10,9 +10,11 @@
 | Web bundler | Vite 8.4.5 + @vitejs/plugin-react 6.3.1 |
 | Driver application | React Native 0.89.1 + React 19.3.0 |
 | Driver language | TypeScript 6.0.3 |
-| Driver background location | Native Android and iOS integration |
+| Driver background location | Native Android and iOS integration (implementation pending) |
 | Node.js | 26.15.0 |
 | npm | 11.21.3 |
+| Android build baseline | Gradle 9.4.1, Android SDK 37, Build Tools 37.0.0, NDK 28.2.13676358, Kotlin 2.3.21 |
+| iOS build baseline | Xcode project + CocoaPods |
 | Platform shape | Hybrid |
 | Initial backend architecture | Domain-oriented modular monolith |
 | Routing approach | Hybrid self-hosted and external provider |
@@ -25,7 +27,8 @@
 - React stable documentation lists 19.3. Vite's official React + TypeScript template pins React 19.3.1, Vite 8.4.5, @vitejs/plugin-react 6.3.1, and TypeScript 7.1.2.
 - React Native's official 0.89-stable template pins React Native 0.89.1 and React 19.3.0.
 - React Native requires Node 22.11.0 or newer. Repository Node is pinned to 26.15.0 in `.nvmrc`; CI verifies npm 11.21.3.
-- Apache Maven 3.10.3 is the current stable Maven release. The repository uses Maven Wrapper 3.4.0 with the `only-script` distribution type.
+- Apache Maven 3.10.3 is used through Maven Wrapper 3.4.0 with SHA-256 and SHA-512 distribution checksums.
+- Android native project versions are taken from the generated React Native 0.89.1 template and remain subject to native CI verification.
 
 ## Backend bootstrap dependencies
 - Parent POM: `org.springframework.boot:spring-boot-starter-parent:4.0.10`.
@@ -33,8 +36,7 @@
 - MVC: `spring-boot-starter-webmvc`.
 - Operations: `spring-boot-starter-actuator`.
 - Tests: `spring-boot-starter-test`.
-- Maven Wrapper files are committed under `backend/platform-api`.
-- `.mvn/wrapper/maven-wrapper.properties` pins Maven 3.10.3 and includes SHA-256 and SHA-512 distribution checksums.
+- Maven Wrapper scripts and checksum-pinned Maven 3.10.3 distribution are committed under `backend/platform-api`.
 - Wrapper generation, wrapper-based `verify`, and checksum lockdown passed in GitHub Actions.
 
 ## Proposed supporting technologies
