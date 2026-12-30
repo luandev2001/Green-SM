@@ -55,14 +55,17 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
     CLAuthorizationStatus authorization = self.locationManager.authorizationStatus;
     NSString *permission = [self permissionNameForStatus:authorization];
     BOOL permissionDenied = authorization == kCLAuthorizationStatusDenied || authorization == kCLAuthorizationStatusRestricted;
+    BOOL locationDisabled = ![CLLocationManager locationServicesEnabled];
     NSString *state = permissionDenied
       ? @"permission-required"
-      : (self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped"));
+      : ((locationDisabled && (self.trackingActive || self.activeSessionId.length > 0))
+         ? @"degraded"
+         : (self.trackingActive ? @"active" : (self.activeSessionId.length > 0 ? @"degraded" : @"stopped")));
     NSString *reason = [state isEqualToString:@"permission-required"]
       ? @"Location permission is denied or restricted."
       : ([state isEqualToString:@"degraded"]
          ? @"The app was interrupted; reopen the Driver app and restore the Online session."
-         : (![CLLocationManager locationServicesEnabled] ? @"Device location services are disabled." : @""));
+         : (locationDisabled ? @"Device location services are disabled." : @""));
 
     NSDictionary *status = @{
       @"state": state,
