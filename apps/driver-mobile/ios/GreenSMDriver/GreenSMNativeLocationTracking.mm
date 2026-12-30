@@ -201,10 +201,11 @@ static const NSTimeInterval kQueueRetentionSeconds = 15 * 60;
 
 - (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations
 {
-  NSString *sessionId = self.activeSessionId;
-  if (!self.trackingActive || sessionId.length == 0) {
-    return;
+  NSString *sessionId = nil;
+  @synchronized (self) {
+    if (self.trackingActive) sessionId = [self.activeSessionId copy];
   }
+  if (sessionId.length == 0) return;
 
   for (CLLocation *location in locations) {
     if (location.horizontalAccuracy < 0 || location.horizontalAccuracy > 1000) {
