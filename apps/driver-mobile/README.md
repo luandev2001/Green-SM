@@ -2,23 +2,35 @@
 
 React Native 0.89.1 / React 19.3.0 foundation.
 
-## Native project generation
-The Android and iOS project directories are generated from the official React Native Community CLI 0.89.1 template by:
+## Native project foundations
+The Android and iOS projects were generated from the official React Native Community CLI 0.89.1 template by `infrastructure/scripts/bootstrap-driver-native.sh`.
 
+- React Native Community CLI 21.1.2 (compatible with React Native 0.89.x).
+- Android package / iOS bundle identifier: `com.greensm.driver`.
+- Android: Gradle 9.4.1, compile/target SDK 37, Build Tools 37.0.0, NDK 28.2.13676358, Kotlin 2.3.21.
+- iOS: Xcode project `GreenSMDriver.xcodeproj` and CocoaPods Podfile.
+- iOS location usage descriptions are present in Info.plist. The actual location service and background execution capability are not implemented yet.
+
+The native bootstrap script refuses to overwrite existing Android or iOS directories.
+
+## Local build commands
+
+Android:
 ```bash
-bash infrastructure/scripts/bootstrap-driver-native.sh
+npm ci
+cd android
+./gradlew :app:assembleDebug
 ```
 
-The generator uses:
-- React Native Community CLI 21.1.2, compatible with React Native 0.89.x.
-- React Native 0.89.1.
-- Android package / iOS bundle identifier: `com.greensm.driver`.
-- CocoaPods project configuration without running pod installation during generation.
+iOS (macOS with Xcode and Ruby):
+```bash
+npm ci
+bundle install
+cd ios
+bundle exec pod install
+```
 
-The script refuses to overwrite existing Android or iOS directories. After generation:
-- Android builds must be verified with the pinned Gradle wrapper and Android SDK.
-- iOS builds must be verified with Xcode and the selected CocoaPods integration.
-- Physical-device tests are required for background location behavior.
+Then open `GreenSMDriver.xcworkspace` in Xcode or use the CI xcodebuild command. CI native build verification is pending; do not treat the project scaffolds as verified native builds until those jobs pass.
 
 ## Native location boundary
 `src/location/LocationTracking.ts` defines the typed contract for the future native Android/iOS implementation. The native implementation must provide:
