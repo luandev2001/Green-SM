@@ -57,7 +57,7 @@ internal class LocationDatabase(context: Context) :
   }
 
   fun pendingBatch(limit: Int): String {
-    val db = readableDatabase
+    val db = writableDatabase
     pruneExpired(db)
     val rows = db.query(
       "location_samples",
