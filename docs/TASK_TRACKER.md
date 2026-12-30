@@ -4,7 +4,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires acceptance 
 
 | ID | Task | Status | Evidence / notes |
 |---|---|---|---|
-| TASK-016 | Establish repository and monorepo baseline | IN_PROGRESS | Documentation baseline started; executable workspaces not yet created |
+| TASK-016 | Establish repository and monorepo baseline | IN_PROGRESS | Root conventions and monorepo directory skeleton committed; workspace/build configuration and app scaffolds remain open |
 | TASK-017 | Decide Driver App technology | DONE | ADR-009 accepted: React Native + native background-location integration |
 | TASK-018 | Bootstrap Spring Boot backend | TODO | Pending version and build compatibility verification |
 | TASK-019 | Bootstrap Passenger Web | TODO | Pending Node/package manager/tooling selection |
