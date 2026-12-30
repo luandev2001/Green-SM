@@ -31,7 +31,7 @@ docs/
 - npm: 11.21.3
 - Java: 21
 - Maven: 3.10.3 via committed Maven Wrapper 3.4.0.
-- Driver Android template: Gradle 9.4.1, Android SDK 37, NDK 28.2.13676358, Kotlin 2.3.21.
+- Driver Android: Gradle 9.4.1, compile/target SDK 36, Build Tools 36.0.0, NDK 28.2.13676358, Kotlin 2.3.21.
 
 ## Backend
 From repository root:
@@ -56,7 +56,7 @@ npm run build
 ```
 
 ## Driver mobile
-The React Native app shell and generated Android/iOS project foundations are committed. Native build verification is running in GitHub Actions. Background location collection is not implemented yet; see [apps/driver-mobile/README.md](apps/driver-mobile/README.md).
+The React Native app shell and generated Android/iOS project foundations are committed. Android Gradle and iOS Simulator build verification is running in GitHub Actions. Background location collection is not implemented yet; see [apps/driver-mobile/README.md](apps/driver-mobile/README.md).
 
 ## Engineering principles
 - Repository first; reuse before build.
@@ -66,4 +66,4 @@ The React Native app shell and generated Android/iOS project foundations are com
 - Mark work DONE only after acceptance criteria and verification evidence exist.
 
 ## Status
-Backend and web foundations passed CI. Driver Mobile JavaScript/TypeScript tests passed and native Android/iOS project scaffolds are committed; native platform builds and location behavior remain to be verified.
+Backend and web foundations passed CI. Driver Mobile JavaScript/TypeScript tests passed and native Android/iOS project scaffolds are committed; native platform build jobs are still in progress.
