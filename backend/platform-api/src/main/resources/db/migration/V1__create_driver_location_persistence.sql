@@ -38,12 +38,14 @@ CREATE TABLE driver_availability_sessions (
         permission_status IN ('WHEN_IN_USE', 'ALWAYS', 'FOREGROUND_ONLY', 'DENIED', 'RESTRICTED')
     ),
     CONSTRAINT ck_driver_sessions_sequence CHECK (last_accepted_sequence >= 0),
+    CONSTRAINT ck_driver_sessions_version CHECK (version >= 0),
+    CONSTRAINT ck_driver_sessions_heartbeat CHECK (last_heartbeat_at >= started_at),
     CONSTRAINT ck_driver_sessions_consent CHECK (length(trim(consent_version)) > 0),
     CONSTRAINT ck_driver_sessions_lifecycle CHECK (
         (status = 'ACTIVE' AND ended_at IS NULL AND end_reason IS NULL)
         OR (status <> 'ACTIVE' AND ended_at IS NOT NULL AND end_reason IS NOT NULL)
     ),
-    CONSTRAINT ck_driver_sessions_lease CHECK (lease_expires_at >= started_at),
+    CONSTRAINT ck_driver_sessions_lease CHECK (lease_expires_at >= last_heartbeat_at),
     CONSTRAINT fk_driver_sessions_device
         FOREIGN KEY (driver_id, device_id) REFERENCES driver_devices (driver_id, id),
     CONSTRAINT uq_driver_sessions_owner UNIQUE (id, driver_id, device_id)
@@ -72,6 +74,84 @@ CREATE TABLE driver_location_batches (
         accepted_count >= 0 AND duplicate_count >= 0
     ),
     CONSTRAINT ck_location_batches_ack CHECK (acknowledged_through_sequence >= 0),
+    CONSTRAINT ck_location_batches_idempotency_key CHECK (length(trim(idempotency_key)) > 0),
+    CONSTRAINT ck_location_batches_hash CHECK (payload_sha256 ~ '^[0-9a-f]{64}
+    CONSTRAINT uq_location_batches_idempotency UNIQUE (tracking_session_id, idempotency_key),
+    CONSTRAINT uq_location_batches_owner UNIQUE (id, tracking_session_id, driver_id, device_id),
+    CONSTRAINT fk_location_batches_session
+        FOREIGN KEY (tracking_session_id, driver_id, device_id)
+        REFERENCES driver_availability_sessions (id, driver_id, device_id)
+);
+
+CREATE TABLE driver_location_history (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tracking_session_id UUID NOT NULL,
+    driver_id UUID NOT NULL,
+    device_id UUID NOT NULL,
+    sequence BIGINT NOT NULL,
+    latitude DOUBLE PRECISION NOT NULL,
+    longitude DOUBLE PRECISION NOT NULL,
+    location GEOGRAPHY(POINT, 4326) NOT NULL,
+    accuracy_meters REAL,
+    speed_meters_per_second REAL,
+    heading_degrees REAL,
+    recorded_at TIMESTAMPTZ NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    batch_id UUID NOT NULL,
+    CONSTRAINT ck_location_history_sequence CHECK (sequence > 0),
+    CONSTRAINT ck_location_history_latitude CHECK (latitude BETWEEN -90 AND 90),
+    CONSTRAINT ck_location_history_longitude CHECK (longitude BETWEEN -180 AND 180),
+    CONSTRAINT ck_location_history_accuracy CHECK (accuracy_meters IS NULL OR accuracy_meters >= 0 AND accuracy_meters < 'Infinity'::real),
+    CONSTRAINT ck_location_history_speed CHECK (speed_meters_per_second IS NULL OR speed_meters_per_second >= 0 AND speed_meters_per_second < 'Infinity'::real),
+    CONSTRAINT ck_location_history_heading CHECK (heading_degrees IS NULL OR heading_degrees >= 0 AND heading_degrees < 360),
+    CONSTRAINT uq_location_history_session_sequence UNIQUE (tracking_session_id, sequence),
+    CONSTRAINT fk_location_history_session
+        FOREIGN KEY (tracking_session_id, driver_id, device_id)
+        REFERENCES driver_availability_sessions (id, driver_id, device_id),
+    CONSTRAINT fk_location_history_batch
+        FOREIGN KEY (batch_id, tracking_session_id, driver_id, device_id)
+        REFERENCES driver_location_batches (id, tracking_session_id, driver_id, device_id)
+);
+
+CREATE INDEX idx_location_history_location_gist
+    ON driver_location_history USING GIST (location);
+
+CREATE INDEX idx_location_history_session_recorded
+    ON driver_location_history (tracking_session_id, recorded_at DESC);
+
+CREATE INDEX idx_location_history_driver_recorded
+    ON driver_location_history (driver_id, recorded_at DESC);
+
+CREATE TABLE driver_latest_locations (
+    driver_id UUID PRIMARY KEY,
+    tracking_session_id UUID NOT NULL,
+    device_id UUID NOT NULL,
+    sequence BIGINT NOT NULL,
+    latitude DOUBLE PRECISION NOT NULL,
+    longitude DOUBLE PRECISION NOT NULL,
+    location GEOGRAPHY(POINT, 4326) NOT NULL,
+    accuracy_meters REAL,
+    speed_meters_per_second REAL,
+    heading_degrees REAL,
+    recorded_at TIMESTAMPTZ NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_latest_location_sequence CHECK (sequence > 0),
+    CONSTRAINT ck_latest_location_latitude CHECK (latitude BETWEEN -90 AND 90),
+    CONSTRAINT ck_latest_location_longitude CHECK (longitude BETWEEN -180 AND 180),
+    CONSTRAINT ck_latest_location_accuracy CHECK (accuracy_meters IS NULL OR accuracy_meters >= 0 AND accuracy_meters < 'Infinity'::real),
+    CONSTRAINT ck_latest_location_speed CHECK (speed_meters_per_second IS NULL OR speed_meters_per_second >= 0 AND speed_meters_per_second < 'Infinity'::real),
+    CONSTRAINT ck_latest_location_heading CHECK (heading_degrees IS NULL OR heading_degrees >= 0 AND heading_degrees < 360),
+    CONSTRAINT fk_latest_location_session
+        FOREIGN KEY (tracking_session_id, driver_id, device_id)
+        REFERENCES driver_availability_sessions (id, driver_id, device_id)
+);
+
+CREATE INDEX idx_latest_locations_location_gist
+    ON driver_latest_locations USING GIST (location);
+
+CREATE INDEX idx_latest_locations_freshness
+    ON driver_latest_locations (received_at DESC);
+),
     CONSTRAINT uq_location_batches_idempotency UNIQUE (tracking_session_id, idempotency_key),
     CONSTRAINT uq_location_batches_owner UNIQUE (id, tracking_session_id, driver_id, device_id),
     CONSTRAINT fk_location_batches_session
