@@ -1,6 +1,10 @@
 package com.greensm.platform.driver.persistence;
 
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -44,14 +48,14 @@ public class DriverLocationBatchRepository {
             UUID driverId,
             UUID deviceId,
             String idempotencyKey,
-            String payloadSha256,
             List<LocationSample> samples
     ) {
         Objects.requireNonNull(batchId, "batchId");
         Objects.requireNonNull(sessionId, "sessionId");
         Objects.requireNonNull(driverId, "driverId");
         Objects.requireNonNull(deviceId, "deviceId");
-        validateBatchMetadata(idempotencyKey, payloadSha256, samples);
+        validateBatchMetadata(idempotencyKey, samples);
+        String payloadSha256 = calculatePayloadSha256(samples);
 
         Map<String, Object> session = jdbc.queryForMap("""
                 SELECT status, end_reason, lease_expires_at, offline_upload_grace_until,
@@ -265,17 +269,34 @@ public class DriverLocationBatchRepository {
                 .addValue("recordedAt", sample.recordedAt());
     }
 
+    private static String calculatePayloadSha256(List<LocationSample> samples) {
+        StringBuilder canonical = new StringBuilder();
+        for (LocationSample sample : samples) {
+            validateSample(sample);
+            canonical.append(sample.sequence()).append('|')
+                    .append(Double.toHexString(sample.latitude())).append('|')
+                    .append(Double.toHexString(sample.longitude())).append('|')
+                    .append(sample.accuracyMeters() == null ? "-" : Float.toHexString(sample.accuracyMeters())).append('|')
+                    .append(sample.speedMetersPerSecond() == null ? "-" : Float.toHexString(sample.speedMetersPerSecond())).append('|')
+                    .append(sample.headingDegrees() == null ? "-" : Float.toHexString(sample.headingDegrees())).append('|')
+                    .append(sample.recordedAt()).append('\n');
+        }
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is not available in the Java runtime", exception);
+        }
+    }
+
     private static void validateBatchMetadata(
             String idempotencyKey,
-            String payloadSha256,
             List<LocationSample> samples
     ) {
         if (idempotencyKey == null || idempotencyKey.isBlank()
                 || idempotencyKey.length() > MAX_IDEMPOTENCY_KEY_LENGTH) {
             throw new InvalidLocationBatchException("Idempotency key must contain 1 to 128 characters");
-        }
-        if (payloadSha256 == null || !payloadSha256.matches("[0-9a-f]{64}")) {
-            throw new InvalidLocationBatchException("Payload hash must be a lowercase SHA-256 hex digest");
         }
         if (samples == null || samples.isEmpty() || samples.size() > MAX_BATCH_SIZE) {
             throw new InvalidLocationBatchException("Batch size must be between 1 and 500 samples");
