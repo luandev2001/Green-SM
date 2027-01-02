@@ -11,7 +11,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires task-specif
 | TASK-020 | Bootstrap Admin Web | DONE | React 19.3.1 / Vite 8.4.5 scaffold; typecheck and production build passed |
 | TASK-021 | Bootstrap React Native Driver App | IN_PROGRESS | RN 0.89.1 shell, generated Android/iOS projects, Codegen spec, and native module registration committed; native build evidence remains outstanding |
 | TASK-022 | Implement native GPS integration boundary | IN_PROGRESS | Android foreground service, iOS Core Location module, native SQLite queues, typed JS bridge, payload validation, and serialized Online/Offline manager implemented; backend authorization/upload and device tests remain |
-| TASK-023 | Initialize database and migrations | IN_PROGRESS | ADR-012 accepted; JDBC/Flyway/PostgreSQL dependencies, V1 schema, datasource config, and local PostGIS Compose added; live migration execution and dependency-tree verification remain |
+| TASK-023 | Initialize database and migrations | DONE | Backend CI run 53254250109 passed against PostGIS 18-3.7: Flyway V1, PostGIS extension, five tables, and two GiST indexes verified; dependency resolution passed Maven verify |
 | TASK-024 | Configure local infrastructure | IN_PROGRESS | Local PostgreSQL/PostGIS Compose service and .env.example committed; container startup/healthcheck not yet verified |
 | TASK-025 | Configure CI pipeline | IN_PROGRESS | Backend, web, and JS/mobile checks passed previously; native Android/iOS build verification remains tracked but does not block early feature development |
 | TASK-026 | Define API conventions | IN_REVIEW | Proposed API-001 through API-005 cover server-issued availability sessions, local-first Offline, lease heartbeat, idempotent batch ingestion, and durable acknowledgement; auth/security review remains |
@@ -20,14 +20,14 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires task-specif
 | TASK-029 | Generate and commit Maven Wrapper | DONE | Maven Wrapper 3.4.0 and Maven 3.10.3 committed; wrapper-based verify and checksum lockdown passed |
 | TASK-030 | Complete native location lifecycle and queue hardening | IN_PROGRESS | Android/iOS retention, native queue handling, JS contract validation, and lifecycle tests added; tests/builds/device behavior still require execution evidence |
 | TASK-031 | Implement authenticated location batch ingestion and session revocation | TODO | Requires driver authentication, server-issued tracking sessions, idempotent batch ingestion, and durable acknowledgement semantics |
-| TASK-032 | Implement driver availability session persistence | IN_PROGRESS | JDBC repository supports device registration, server-created active sessions, lease heartbeat with optimistic version, Offline grace, and revocation; PostGIS integration tests are being added |
+| TASK-032 | Implement driver availability session persistence | DONE | JDBC repository and PostGIS integration tests cover device registration, one ACTIVE session per driver, lease heartbeat/versioning, Offline grace, security revocation, and permission/device guards; run 53254250109 passed |\n| TASK-033 | Implement transactional location batch persistence | IN_PROGRESS | JDBC repository implements session locking, idempotent replay/hash conflict detection, contiguous sequence checks, history/latest writes, Offline grace, and durable acknowledgements; latest backend verification pending |
 
 ## Verification evidence
-- Backend CI run 4: build and tests passed using the committed Maven Wrapper. Backend CI run 12: Maven verify passed after adding PostgreSQL/Flyway dependencies and V1 migration. A PostGIS-backed integration workflow and tests now verify Flyway migration, PostGIS extension, five core tables, two GiST indexes, device/session invariants, lease versioning, and Offline/revocation behavior; latest run is pending after correcting SQL syntax exposed by the first PostGIS integration attempt.
+- Backend CI run 4: build and tests passed using the committed Maven Wrapper. Backend CI run 12: Maven verify passed after adding PostgreSQL/Flyway dependencies and V1 migration. Backend CI run 53254250109 passed PostGIS-backed migration/schema and session persistence integration tests. A later run covering transactional location batch persistence is in progress.
 - Web CI: Node 26.15.0 / npm 11.21.3 checks, npm ci, typecheck, and both Vite production builds passed.
 - Driver Mobile JS CI previously passed exact Node/npm checks, npm ci, TypeScript typecheck, and Jest render test.
 - Native bootstrap workflow generated Android and iOS project scaffolds.
-- Current implementation commits include native Android and iOS location modules, queue hardening, JS adapter validation, and lifecycle tests.
+- Current implementation commits include native Android and iOS location modules, queue hardening, JS adapter validation, lifecycle tests, and the initial transactional location batch persistence repository.
 - New DriverLocationSession and NativeLocationTracking Jest tests have been committed; latest mobile CI execution is pending and is not a blocker for continued early development.
 - Android Gradle assembleDebug and iOS Simulator Xcode build remain NOT VERIFIED in the current development state.
 - No physical-device background-location test has been run.
