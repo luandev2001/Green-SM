@@ -10,7 +10,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - Initial backend architecture: domain-oriented modular monolith.
 - Routing approach: hybrid self-hosted and external provider.
 - Early-development CI policy: continue implementation without waiting for CI to turn green, provided dependency compatibility and code correctness are reviewed. See ENGINEERING_WORKFLOW.md.
-- ADR-012 database baseline is proposed but not approved: PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC.
+- ADR-012 database baseline is accepted: PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC.
 
 ## Repository
 - https://github.com/luandev2001/Green-SM
@@ -26,7 +26,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - DriverLocationSessionManager serializes Online/Offline transitions, requires explicit consent and a session authorization flag, checks permission, and fails closed if native startup fails.
 - Jest tests added for session lifecycle and native bridge validation.
 - Proposed API-001 through API-005 contracts document server-issued tracking sessions, session leases, heartbeat, local-first Offline, idempotent batch ingestion, and durable acknowledgements.
-- ADR-012 documents the proposed PostgreSQL/PostGIS/Flyway/Spring JDBC baseline; no database dependencies or Compose services have been added pending approval.
+- ADR-012 accepted. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, PostgreSQL JDBC driver, V1 migration for driver/session/location persistence, datasource configuration, local PostGIS Compose service, and root .env.example.
 - docs/ENGINEERING_WORKFLOW.md records the early-development policy that CI does not block continued feature implementation.
 
 ## Important boundaries / incomplete work
@@ -35,7 +35,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - Android app-private SQLite is not encrypted with SQLCipher. iOS file protection is enabled; Android at-rest encryption and retention/deletion policy need security review.
 - No physical-device test has been performed. OS suspension, process termination, force-quit, vendor battery management, and permission changes remain platform validation work.
 - Android/iOS native build results remain NOT VERIFIED. Early development continues without waiting for CI green per ENGINEERING_WORKFLOW.md.
-- No PostgreSQL/PostGIS, Redis, Kafka, routing provider, authentication, or business workflow has been implemented.
+- PostgreSQL/PostGIS dependencies, migration and local Compose foundation are implemented but not yet executed against a live container. Redis, Kafka, routing provider, authentication, and business workflows are not implemented.
 
 ## Verification state
 - Backend CI, Web CI, and earlier Driver Mobile JS checks passed in previous runs.
@@ -47,11 +47,11 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Risks and next work
 - Run Driver Mobile typecheck and Jest tests when a runner is available; resolve issues without blocking unrelated development.
-- Obtain approval for ADR-012 before adding PostgreSQL/PostGIS dependencies and Docker Compose.
+- Verify Maven dependency resolution, start the PostGIS Compose service, run Flyway V1, and inspect schema/extension/indexes.
 - After database baseline approval, implement Flyway migrations for device/session ownership, session lease, location history/latest state, and idempotent batch receipts.
 - Implement authenticated location batch ingestion and server-side session revocation.
 - Add Android encrypted local storage or an approved at-rest protection strategy before production use.
 - Add Android/iOS device test matrix for permissions, background, termination, offline, and recovery.
 
 ## Exact next task
-Resolve the pending database baseline decision in ADR-012, then create the first PostgreSQL/PostGIS Flyway migration and local database service.
+Verify the PostgreSQL/PostGIS dependency graph and live Flyway V1 migration, then implement a small JDBC health/repository slice and integration tests before authenticated location ingestion.
