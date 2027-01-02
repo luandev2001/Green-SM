@@ -65,10 +65,10 @@ public class DriverAvailabilitySessionRepository {
                     :deviceId, :driverId, :platform, :appVersion, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
                 )
                 ON CONFLICT (driver_id, id) DO UPDATE
-                SET platform = EXCLUDED.platform,
-                    app_version = EXCLUDED.app_version,
+                SET app_version = EXCLUDED.app_version,
                     last_seen_at = CURRENT_TIMESTAMP
-                WHERE driver_devices.revoked_at IS NULL
+                WHERE driver_devices.platform = EXCLUDED.platform
+                  AND driver_devices.revoked_at IS NULL
                 """, new MapSqlParameterSource()
                 .addValue("deviceId", deviceId)
                 .addValue("driverId", driverId)
