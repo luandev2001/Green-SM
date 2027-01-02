@@ -11,7 +11,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires task-specif
 | TASK-020 | Bootstrap Admin Web | DONE | React 19.3.1 / Vite 8.4.5 scaffold; typecheck and production build passed |
 | TASK-021 | Bootstrap React Native Driver App | IN_PROGRESS | RN 0.89.1 shell, generated Android/iOS projects, Codegen spec, and native module registration committed; native build evidence remains outstanding |
 | TASK-022 | Implement native GPS integration boundary | IN_PROGRESS | Android foreground service, iOS Core Location module, native SQLite queues, typed JS bridge, payload validation, and serialized Online/Offline manager implemented; backend authorization/upload and device tests remain |
-| TASK-023 | Initialize database and migrations | DONE | Backend CI run 53254250109 passed against PostGIS 18-3.7: Flyway V1, PostGIS extension, five tables, and two GiST indexes verified; dependency resolution passed Maven verify |
+| TASK-023 | Initialize database and migrations | IN_PROGRESS | An earlier PostGIS CI run passed migration/schema assertions; subsequent integration run exposed malformed hash regex and duplicated SQL tail in current V1. Both were corrected; fresh verification pending |
 | TASK-024 | Configure local infrastructure | IN_PROGRESS | Local PostgreSQL/PostGIS Compose service and .env.example committed; container startup/healthcheck not yet verified |
 | TASK-025 | Configure CI pipeline | IN_PROGRESS | Backend, web, and JS/mobile checks passed previously; native Android/iOS build verification remains tracked but does not block early feature development |
 | TASK-026 | Define API conventions | IN_REVIEW | Proposed API-001 through API-005 cover server-issued availability sessions, local-first Offline, lease heartbeat, idempotent batch ingestion, and durable acknowledgement; auth/security review remains |
@@ -24,7 +24,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires task-specif
 | TASK-033 | Implement transactional location batch persistence | IN_PROGRESS | JDBC repository implements session locking, idempotent replay/hash conflict detection, strictly ordered batches with monotonic sequence gaps allowed, history/latest writes, Offline grace, and durable acknowledgements; PostGIS-backed Backend CI run 53255005629 is in progress; previous compile failure from escaped source newlines was fixed before this run. |
 
 ## Verification evidence
-- Backend CI run 4: build and tests passed using the committed Maven Wrapper. Backend CI run 12: Maven verify passed after adding PostgreSQL/Flyway dependencies and V1 migration. Backend CI run 53254250109 passed PostGIS-backed migration/schema and session persistence integration tests. A later run covering transactional location batch persistence is in progress.
+- Backend CI run 4: build and tests passed using the committed Maven Wrapper. Backend CI run 12: Maven verify passed after adding PostgreSQL/Flyway dependencies and V1 migration. Backend CI run 53254250109 passed an earlier PostGIS migration/schema and session persistence baseline. A later run exposed malformed hash SQL and duplicate migration tail; V1 has been repaired and the current batch integration run is pending.
 - Web CI: Node 26.15.0 / npm 11.21.3 checks, npm ci, typecheck, and both Vite production builds passed.
 - Driver Mobile JS CI previously passed exact Node/npm checks, npm ci, TypeScript typecheck, and Jest render test.
 - Native bootstrap workflow generated Android and iOS project scaffolds.
