@@ -92,18 +92,18 @@ The original proposal targeted Spring Boot 3.x. The project owner explicitly sel
 Reconsider if a required production dependency lacks Spring Boot 4 compatibility or if verified build/security evidence reveals a blocking issue.
 
 ## ADR-012 — PostgreSQL/PostGIS and Flyway Persistence Baseline
-**Status:** Proposed — pending project-owner approval
+**Status:** Accepted
 
 ### Context
 Driver availability sessions, idempotent location history, latest-location state, and future trip/booking workflows require transactional persistence and spatial queries. The project currently has no database driver, migration framework, or database container.
 
-### Proposed decision
+### Decision
 - Use PostgreSQL 18 as the transactional database baseline.
 - Enable PostGIS 3.7 for geography and spatial indexes.
 - Use Flyway versioned SQL migrations.
 - Use Spring JDBC for the first persistence implementation; do not add JPA/Hibernate until entity lifecycle and query requirements justify it.
 - Use the Spring Boot 4-managed PostgreSQL JDBC driver and Flyway versions.
-- For local development, evaluate the exact image tag postgis/postgis:18-3.7.0. PostgreSQL 18 images use /var/lib/postgresql as the data volume path.
+- For local development, use postgis/postgis:18-3.7. PostgreSQL 18 images use /var/lib/postgresql as the data volume path. The upstream image currently publishes the 18-3.7 tag; the 18-3.7.0 tag is not assumed.
 
 ### Alternatives
 1. PostgreSQL without PostGIS — rejected for location-centric spatial operations.
@@ -116,7 +116,7 @@ Driver availability sessions, idempotent location history, latest-location state
 - Flyway PostgreSQL support requires the PostgreSQL database module in addition to Flyway core/starter.
 - PostGIS extension creation must be part of versioned database initialization.
 - Spatial query plans, GiST index selectivity, retention, and history partitioning require measured workloads.
-- No migration or Compose implementation should be committed until this ADR is approved.
+- The initial migration and local Compose service are committed. The API currently keeps Flyway disabled by default; set DB_MIGRATIONS_ENABLED=true when running against the local database.
 
 ### Reconsideration triggers
 Reconsider if Spring Boot 4 dependency management, PostGIS image availability, developer host architecture, or production hosting constraints reveal a compatibility or operational blocker.
