@@ -19,7 +19,11 @@
 10. Implemented an iOS Core Location module, Always permission flow, location background mode, and SQLite queue with iOS file protection.
 11. Added 15-minute queue retention, batch reads capped at 500, sequence-based acknowledgement, and adapter validation tests.
 
-### Implemented — verification pending\n1. Accepted ADR-012 for PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC.\n2. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, and PostgreSQL JDBC driver using Spring Boot dependency management.\n3. Added V1 migration for driver devices, availability sessions, location batches, location history, and latest locations with ownership/idempotency/spatial constraints.\n4. Added local PostGIS Compose service and .env.example; configured opt-in Flyway startup.\n\n### In progress
+### Implemented — verification pending\n1. Accepted ADR-012 for PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC.\n2. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, and PostgreSQL JDBC driver using Spring Boot dependency management.\n3. Added V1 migration for driver devices, availability sessions, location batches, location history, and latest locations with ownership/idempotency/spatial constraints.\n4. Added local PostGIS Compose service and .env.example; configured opt-in Flyway startup.\n\n### Implemented — verification pending
+5. Added JDBC persistence for driver device registration, availability session creation, optimistic heartbeat lease renewal, local Offline grace, and security revocation.
+6. Added repository integration tests for single-active-session enforcement, device revocation/platform binding, permission gate, and grace-window behavior.
+
+### In progress
 1. Verify generated Codegen interfaces and Android/iOS native compilation; CI is useful evidence but does not block parallel development.
 2. Run native location lifecycle tests on physical Android and iOS devices.
 3. Connect Online/Offline to authenticated backend-issued tracking sessions.
