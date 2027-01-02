@@ -31,15 +31,15 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Important boundaries / incomplete work
 - The session object is an application boundary, not cryptographic proof. Backend authentication and server-issued tracking-session authorization are not implemented yet.
-- The internal DriverLocationBatchRepository now implements transactional ingestion, idempotent replay, payload hash conflict detection, duplicate sequence verification, contiguous sequence enforcement, history/latest persistence, and durable acknowledgement. Public API endpoints, authentication, rate limiting, upload retry scheduling, and operational metrics are not implemented. Session revocation is currently available only as an internal repository operation.
+- The internal DriverLocationBatchRepository now implements transactional ingestion, server-computed canonical payload hashing, idempotent replay, changed-payload conflict detection, duplicate sequence verification, monotonic sequence gaps for expired local queue records, ordered batch validation, history/latest persistence, and durable acknowledgement. Public API endpoints, authentication, rate limiting, upload retry scheduling, and operational metrics are not implemented. Session revocation is currently available only as an internal repository operation.
 - Android app-private SQLite is not encrypted with SQLCipher. iOS file protection is enabled; Android at-rest encryption and retention/deletion policy need security review.
 - No physical-device test has been performed. OS suspension, process termination, force-quit, vendor battery management, and permission changes remain platform validation work.
 - Android/iOS native build results remain NOT VERIFIED. Early development continues without waiting for CI green per ENGINEERING_WORKFLOW.md.
-- PostgreSQL/PostGIS dependencies, migration and local Compose foundation are implemented but not yet executed against a live container. Redis, Kafka, routing provider, authentication, and business workflows are not implemented.
+- PostgreSQL/PostGIS migration and session persistence tests passed against the PostGIS 18-3.7 CI service. The local developer Compose startup path has not yet been exercised. Redis, Kafka, routing provider, authentication, and business workflows are not implemented.
 
 ## Verification state
 - Backend CI, Web CI, and earlier Driver Mobile JS checks passed in previous runs.
-- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run 12 passed Maven verify. Backend CI run 53254250109 passed with PostgreSQL/PostGIS service: Flyway V1 applied, PostGIS extension/table/index assertions passed, and driver session repository integration tests passed. A new run is in progress for the location batch repository and tests.
+- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run 12 passed Maven verify. Backend CI run 53254250109 passed with PostgreSQL/PostGIS service: Flyway V1 applied, PostGIS extension/table/index assertions passed, and driver session repository integration tests passed. The first batch-repository CI attempt exposed a Java source formatting error, which was corrected. The latest PostGIS-backed run 53254910827 is in progress for the current batch repository and integration tests.
 - Android Gradle assembleDebug: NOT VERIFIED in this turn.
 - iOS Simulator Xcode build: NOT VERIFIED in this turn.
 - Physical Android/iOS device behavior: NOT VERIFIED.
@@ -54,4 +54,4 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - Add Android/iOS device test matrix for permissions, background, termination, offline, and recovery.
 
 ## Exact next task
-Review and verify the transactional location batch repository, then add authenticated driver application services and API endpoints with explicit authorization and request validation.
+Add authenticated driver application services and API endpoints around the verified persistence boundary, with explicit authorization, request validation, rate limits, and durable acknowledgement mapping.
