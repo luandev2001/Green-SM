@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -100,19 +99,22 @@ public class DriverAvailabilitySessionRepository {
         if (consentVersion == null || consentVersion.isBlank()) {
             throw new IllegalArgumentException("consentVersion must not be blank");
         }
-        requireOneOf(permissionStatus, "permissionStatus",
-                "WHEN_IN_USE", "ALWAYS", "FOREGROUND_ONLY", "DENIED", "RESTRICTED");
+        requireOneOf(permissionStatus, "permissionStatus", "ALWAYS");
         long leaseSeconds = boundedSeconds(leaseDuration, MAX_LEASE_SECONDS, "leaseDuration");
 
-        jdbc.update("""
+        int inserted = jdbc.update("""
                 INSERT INTO driver_availability_sessions (
                     id, driver_id, device_id, status, consent_version, permission_status,
                     started_at, last_heartbeat_at, lease_expires_at
-                ) VALUES (
+                )
+                SELECT
                     :sessionId, :driverId, :deviceId, 'ACTIVE', :consentVersion, :permissionStatus,
                     CURRENT_TIMESTAMP, CURRENT_TIMESTAMP,
                     CURRENT_TIMESTAMP + (:leaseSeconds * INTERVAL '1 second')
-                )
+                FROM driver_devices
+                WHERE driver_id = :driverId
+                  AND id = :deviceId
+                  AND revoked_at IS NULL
                 """, new MapSqlParameterSource()
                 .addValue("sessionId", sessionId)
                 .addValue("driverId", driverId)
@@ -120,6 +122,10 @@ public class DriverAvailabilitySessionRepository {
                 .addValue("consentVersion", consentVersion)
                 .addValue("permissionStatus", permissionStatus)
                 .addValue("leaseSeconds", leaseSeconds));
+
+        if (inserted != 1) {
+            throw new IllegalStateException("An active, non-revoked device registration is required");
+        }
 
         return findById(sessionId).orElseThrow(
                 () -> new IllegalStateException("Created availability session could not be read back"));
