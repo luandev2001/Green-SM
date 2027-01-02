@@ -1,6 +1,5 @@
 package com.greensm.platform.security;
 
-import java.net.URI;
 import java.util.List;
 import java.util.Map;
 
@@ -12,7 +11,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -48,7 +46,7 @@ class OidcResourceServerSecurityTests {
         mockMvc.perform(get("/api/v1/auth/me")
                         .accept(MediaType.APPLICATION_JSON)
                         .with(jwt().jwt(token -> token
-                                .issuer(URI.create("http://localhost:8180/realms/green-sm"))
+                                .issuer("http://localhost:8180/realms/green-sm")
                                 .subject("keycloak-user-subject")
                                 .claim("aud", List.of("greensm-platform-api"))
                                 .claim("preferred_username", "driver-demo")
