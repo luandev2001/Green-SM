@@ -125,4 +125,4 @@ Public clients must not contain a client secret. Do not use the Resource Owner P
 
 ## Verification status
 
-The Spring Security implementation and tests have been committed. CI must verify dependency resolution, compilation, authorization behavior, and the existing PostGIS integration suite. Docker Compose startup, realm import, Google OAuth configuration, and a real browser/mobile login have not yet been executed in this environment.
+The Spring Security implementation and tests have been committed. Backend CI run 53256618046 passed Maven verify with 24 tests and no failures. Identity Infrastructure CI run 53256756325 is verifying Docker Compose startup, realm import, OIDC discovery, and imported client configuration. Google OAuth credentials and a real browser/mobile login have not yet been configured or executed.
