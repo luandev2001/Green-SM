@@ -70,7 +70,7 @@ class DriverLocationBatchRepositoryTests {
     }
 
     @Test
-    void rejectsIdempotencyKeyReuseWithDifferentPayloadHash() {
+    void rejectsIdempotencyKeyReuseWithDifferentCanonicalPayload() {
         Fixture fixture = createFixture();
         List<LocationSample> samples = List.of(sample(1, 10.75, 106.65));
 
@@ -79,7 +79,7 @@ class DriverLocationBatchRepositoryTests {
 
         assertThatThrownBy(() -> batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "same-key", samples))
+                "same-key", List.of(sample(1, 10.751, 106.65))))
                 .isInstanceOf(DriverLocationBatchRepository.IdempotencyConflictException.class);
     }
 
