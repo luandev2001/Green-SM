@@ -16,7 +16,7 @@
 | Android build baseline | Gradle 9.4.1, Android SDK 36, Build Tools 36.0.0, NDK 28.2.13676358, Kotlin 2.3.21 |
 | iOS build baseline | Xcode project + CocoaPods |
 | Platform shape | Hybrid |
-| Initial backend architecture | Domain-oriented modular monolith |
+| Initial backend architecture | Domain-oriented modular monolith |\n| Identity Provider | Keycloak 26.8.4 (local development baseline) |\n| Identity protocol | OpenID Connect 1.0 / OAuth 2.0 Authorization Code + PKCE S256 |\n| External identity provider | Google via Keycloak Identity Brokering |\n| Backend API security | Spring Boot OAuth2 Resource Server / JWT issuer + audience validation |
 | Routing approach | Hybrid self-hosted and external provider |
 
 ## Version compatibility evidence (2026-12-30)
@@ -29,7 +29,7 @@
 - React Native requires Node 22.11.0 or newer. Repository Node is pinned to 26.15.0 in .nvmrc; CI verifies npm 11.21.3.
 - Apache Maven 3.10.3 is used through Maven Wrapper 3.4.0 with SHA-256 and SHA-512 distribution checksums.
 - Android SDK 37 was not available in the stable SDK repository during CI setup; the generated template was adjusted to stable Android SDK 36 / Build Tools 36.0.0.
-- Spring Boot 4 documentation recommends spring-boot-starter-flyway and the database-specific org.flywaydb:flyway-database-postgresql module for PostgreSQL; versions are inherited from Spring Boot 4.0.10 dependency management. Spring JDBC and PostgreSQL JDBC are also added.
+- Spring Boot 4 documentation recommends spring-boot-starter-flyway and the database-specific org.flywaydb:flyway-database-postgresql module for PostgreSQL; versions are inherited from Spring Boot 4.0.10 dependency management. Spring JDBC and PostgreSQL JDBC are also added.\n- Spring Boot 4.0 OAuth2 Resource Server support is provided by spring-boot-starter-oauth2-resource-server; JWT support validates issuer and can validate configured audiences.\n- Keycloak 26.8.4 is the current official Docker getting-started baseline checked for this implementation. Keycloak supports PostgreSQL 18; the local Compose service uses a separate PostgreSQL 18 database.\n- Google is configured as a Keycloak Identity Provider. Google credentials are not committed; the Google OAuth client must allow the Keycloak broker callback URI.
 - The PostGIS Docker project lists PostgreSQL 18 + PostGIS 3.7 as its recommended baseline for new deployments. PostgreSQL 19 is available but is not the conservative initial choice. PostgreSQL 18 uses /var/lib/postgresql as its volume path, not the older /var/lib/postgresql/data path.
 - PostGIS image compatibility and architecture must be rechecked for each developer host and CI runner before Compose is finalized.
 
@@ -42,7 +42,7 @@
 - Maven Wrapper scripts and checksum-pinned Maven 3.10.3 distribution are committed under backend/platform-api.
 - Wrapper generation, wrapper-based verify, and checksum lockdown passed in GitHub Actions.
 
-## Proposed supporting technologies
+## Identity and access implementation\n- Backend: spring-boot-starter-oauth2-resource-server and spring-security-test, managed through Spring Boot 4.0.10.\n- Keycloak: quay.io/keycloak/keycloak:26.8.4 for local development; realm import defines three public PKCE clients and one API audience client.\n- Keycloak persistence: postgres:18-alpine on a dedicated named volume.\n- Realm: green-sm; roles: PASSENGER, DRIVER, ADMIN; API audience: greensm-platform-api.\n- Production hosting, TLS, secrets management, HA, and real provider login remain deployment/operational tasks.\n\n## Proposed supporting technologies
 | Area | Candidate | Status |
 |---|---|---|
 | Database | PostgreSQL 18 + PostGIS 3.7 | Proposed in ADR-012 |
