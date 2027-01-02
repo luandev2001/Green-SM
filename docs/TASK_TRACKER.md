@@ -23,7 +23,7 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires task-specif
 | TASK-032 | Implement driver availability session persistence | IN_PROGRESS | JDBC repository supports device registration, server-created active sessions, lease heartbeat with optimistic version, Offline grace, and revocation; PostGIS integration tests are being added |
 
 ## Verification evidence
-- Backend CI run 4: build and tests passed using the committed Maven Wrapper. Backend CI run 12: Maven verify passed after adding PostgreSQL/Flyway dependencies and V1 migration. A PostGIS-backed integration verification workflow and tests are now being added; latest result pending.
+- Backend CI run 4: build and tests passed using the committed Maven Wrapper. Backend CI run 12: Maven verify passed after adding PostgreSQL/Flyway dependencies and V1 migration. A PostGIS-backed integration workflow and tests now verify Flyway migration, PostGIS extension, five core tables, two GiST indexes, device/session invariants, lease versioning, and Offline/revocation behavior; latest run is in progress.
 - Web CI: Node 26.15.0 / npm 11.21.3 checks, npm ci, typecheck, and both Vite production builds passed.
 - Driver Mobile JS CI previously passed exact Node/npm checks, npm ci, TypeScript typecheck, and Jest render test.
 - Native bootstrap workflow generated Android and iOS project scaffolds.
