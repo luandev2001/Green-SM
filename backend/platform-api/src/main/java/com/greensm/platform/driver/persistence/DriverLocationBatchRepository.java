@@ -67,18 +67,6 @@ public class DriverLocationBatchRepository {
                 "driverId", driverId,
                 "deviceId", deviceId));
 
-        String status = (String) session.get("status");
-        Instant now = jdbc.queryForObject("SELECT CURRENT_TIMESTAMP", Map.of(), Instant.class);
-        Instant leaseExpiresAt = ((java.sql.Timestamp) session.get("lease_expires_at")).toInstant();
-        boolean activeAndLeased = "ACTIVE".equals(status) && leaseExpiresAt.isAfter(now);
-        boolean offlineGrace = "ENDED".equals(status)
-                && "DRIVER_OFFLINE".equals(session.get("end_reason"))
-                && session.get("offline_upload_grace_until") != null
-                && ((java.sql.Timestamp) session.get("offline_upload_grace_until")).toInstant().isAfter(now);
-        if (!activeAndLeased && !offlineGrace) {
-            throw new SessionNotAcceptingLocationsException("Tracking session is not authorized to accept locations");
-        }
-
         List<BatchAcknowledgement> previous = jdbc.query("""
                 SELECT id, accepted_count, duplicate_count, acknowledged_through_sequence, payload_sha256
                 FROM driver_location_batches
@@ -100,6 +88,18 @@ public class DriverLocationBatchRepository {
                 });
         if (!previous.isEmpty()) {
             return previous.getFirst();
+        }
+
+        String status = (String) session.get("status");
+        Instant now = toInstant(jdbc.queryForObject("SELECT CURRENT_TIMESTAMP", Map.of(), Object.class));
+        Instant leaseExpiresAt = toInstant(session.get("lease_expires_at"));
+        boolean activeAndLeased = "ACTIVE".equals(status) && leaseExpiresAt.isAfter(now);
+        boolean offlineGrace = "ENDED".equals(status)
+                && "DRIVER_OFFLINE".equals(session.get("end_reason"))
+                && session.get("offline_upload_grace_until") != null
+                && toInstant(session.get("offline_upload_grace_until")).isAfter(now);
+        if (!activeAndLeased && !offlineGrace) {
+            throw new SessionNotAcceptingLocationsException("Tracking session is not authorized to accept locations");
         }
 
         long lastAcceptedSequence = ((Number) session.get("last_accepted_sequence")).longValue();
@@ -221,7 +221,7 @@ public class DriverLocationBatchRepository {
         return new BatchAcknowledgement(batchId, accepted, duplicates, lastAcceptedSequence, false);
     }
 
-    private static MapSqlParameterSource sampleParameters(LocationSample sample) {
+    private static Instant toInstant(Object value) {\n        if (value instanceof java.sql.Timestamp timestamp) {\n            return timestamp.toInstant();\n        }\n        if (value instanceof java.time.OffsetDateTime offsetDateTime) {\n            return offsetDateTime.toInstant();\n        }\n        if (value instanceof Instant instant) {\n            return instant;\n        }\n        throw new IllegalStateException("Unsupported database timestamp type: " + value);\n    }\n\n    private static MapSqlParameterSource sampleParameters(LocationSample sample) {
         return new MapSqlParameterSource()
                 .addValue("sequence", sample.sequence())
                 .addValue("latitude", sample.latitude())
