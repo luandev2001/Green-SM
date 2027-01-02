@@ -39,7 +39,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Verification state
 - Backend CI, Web CI, and earlier Driver Mobile JS checks passed in previous runs.
-- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending.
+- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run triggered by the first persistence dependency commit was cancelled by a subsequent push; a fresh backend verification is being triggered.
 - Android Gradle assembleDebug: NOT VERIFIED in this turn.
 - iOS Simulator Xcode build: NOT VERIFIED in this turn.
 - Physical Android/iOS device behavior: NOT VERIFIED.
@@ -47,8 +47,8 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Risks and next work
 - Run Driver Mobile typecheck and Jest tests when a runner is available; resolve issues without blocking unrelated development.
-- Verify Maven dependency resolution, start the PostGIS Compose service, run Flyway V1, and inspect schema/extension/indexes.
-- After database baseline approval, implement Flyway migrations for device/session ownership, session lease, location history/latest state, and idempotent batch receipts.
+- Verify Maven dependency resolution, start the PostGIS Compose service, run Flyway V1, inspect schema/extension/indexes, then implement JDBC session and batch persistence.
+- Implement JDBC access patterns for session creation, heartbeat/lease renewal, and transactional batch ingestion with idempotent acknowledgements.
 - Implement authenticated location batch ingestion and server-side session revocation.
 - Add Android encrypted local storage or an approved at-rest protection strategy before production use.
 - Add Android/iOS device test matrix for permissions, background, termination, offline, and recovery.
