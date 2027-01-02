@@ -39,7 +39,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Verification state
 - Backend CI, Web CI, and earlier Driver Mobile JS checks passed in previous runs.
-- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run 12 passed Maven verify. Backend CI run 53254250109 passed with PostgreSQL/PostGIS service: Flyway V1 applied, PostGIS extension/table/index assertions passed, and driver session repository integration tests passed. The first batch-repository CI attempt exposed a Java source formatting error, which was corrected. The latest PostGIS-backed run 53254910827 is in progress for the current batch repository and integration tests.
+- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run 12 passed Maven verify. Backend CI run 53254250109 passed with PostgreSQL/PostGIS service: Flyway V1 applied, PostGIS extension/table/index assertions passed, and driver session repository integration tests passed. The first batch-repository CI attempt exposed Java source formatting and test payload issues; these were corrected. Latest PostGIS-backed Backend CI run 53255005629 is in progress for current batch repository, canonical hashing, timestamp bounds, and integration tests.
 - Android Gradle assembleDebug: NOT VERIFIED in this turn.
 - iOS Simulator Xcode build: NOT VERIFIED in this turn.
 - Physical Android/iOS device behavior: NOT VERIFIED.
