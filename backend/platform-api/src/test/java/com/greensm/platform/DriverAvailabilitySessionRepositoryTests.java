@@ -101,6 +101,29 @@ class DriverAvailabilitySessionRepositoryTests {
     }
 
     @Test
+    void doesNotAllowDevicePlatformIdentityToChange() {
+        UUID driverId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+
+        sessions.registerDevice(driverId, deviceId, "ANDROID", "test-build");
+
+        assertThatThrownBy(() -> sessions.registerDevice(driverId, deviceId, "IOS", "test-build"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void requiresBackgroundLocationPermissionForOnlineSession() {
+        UUID driverId = UUID.randomUUID();
+        UUID deviceId = UUID.randomUUID();
+
+        sessions.registerDevice(driverId, deviceId, "ANDROID", "test-build");
+
+        assertThatThrownBy(() -> sessions.createActiveSession(
+                UUID.randomUUID(), driverId, deviceId, "consent-v1", "WHEN_IN_USE", Duration.ofSeconds(60)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void doesNotCreateSessionForRevokedDevice() {
         UUID driverId = UUID.randomUUID();
         UUID deviceId = UUID.randomUUID();
