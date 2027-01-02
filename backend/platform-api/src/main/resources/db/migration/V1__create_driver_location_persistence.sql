@@ -38,6 +38,7 @@ CREATE TABLE driver_availability_sessions (
         permission_status IN ('WHEN_IN_USE', 'ALWAYS', 'FOREGROUND_ONLY', 'DENIED', 'RESTRICTED')
     ),
     CONSTRAINT ck_driver_sessions_sequence CHECK (last_accepted_sequence >= 0),
+    CONSTRAINT ck_driver_sessions_consent CHECK (length(trim(consent_version)) > 0),
     CONSTRAINT ck_driver_sessions_lifecycle CHECK (
         (status = 'ACTIVE' AND ended_at IS NULL AND end_reason IS NULL)
         OR (status <> 'ACTIVE' AND ended_at IS NOT NULL AND end_reason IS NOT NULL)
@@ -96,8 +97,8 @@ CREATE TABLE driver_location_history (
     CONSTRAINT ck_location_history_sequence CHECK (sequence > 0),
     CONSTRAINT ck_location_history_latitude CHECK (latitude BETWEEN -90 AND 90),
     CONSTRAINT ck_location_history_longitude CHECK (longitude BETWEEN -180 AND 180),
-    CONSTRAINT ck_location_history_accuracy CHECK (accuracy_meters IS NULL OR accuracy_meters >= 0),
-    CONSTRAINT ck_location_history_speed CHECK (speed_meters_per_second IS NULL OR speed_meters_per_second >= 0),
+    CONSTRAINT ck_location_history_accuracy CHECK (accuracy_meters IS NULL OR accuracy_meters >= 0 AND accuracy_meters < 'Infinity'::real),
+    CONSTRAINT ck_location_history_speed CHECK (speed_meters_per_second IS NULL OR speed_meters_per_second >= 0 AND speed_meters_per_second < 'Infinity'::real),
     CONSTRAINT ck_location_history_heading CHECK (heading_degrees IS NULL OR heading_degrees >= 0 AND heading_degrees < 360),
     CONSTRAINT uq_location_history_session_sequence UNIQUE (tracking_session_id, sequence),
     CONSTRAINT fk_location_history_session
