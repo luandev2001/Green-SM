@@ -1,4 +1,11 @@
 spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/green-sm}
+          audiences:
+            - ${OIDC_AUDIENCE:greensm-platform-api}
   application:
     name: green-sm-platform-api
   datasource:
@@ -40,13 +47,3 @@ management:
       enabled: true
     readinessstate:
       enabled: true
-
-# OAuth2 Resource Server: Keycloak issues access tokens for the Green SM API.
-spring:
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8180/realms/green-sm}
-          audiences:
-            - ${OIDC_AUDIENCE:greensm-platform-api}
