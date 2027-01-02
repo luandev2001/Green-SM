@@ -241,7 +241,20 @@ public class DriverLocationBatchRepository {
         return !matches.isEmpty() && matches.getFirst();
     }
 
-    private static Instant toInstant(Object value) {\n        if (value instanceof java.sql.Timestamp timestamp) {\n            return timestamp.toInstant();\n        }\n        if (value instanceof java.time.OffsetDateTime offsetDateTime) {\n            return offsetDateTime.toInstant();\n        }\n        if (value instanceof Instant instant) {\n            return instant;\n        }\n        throw new IllegalStateException("Unsupported database timestamp type: " + value);\n    }\n\n    private static MapSqlParameterSource sampleParameters(LocationSample sample) {
+    private static Instant toInstant(Object value) {
+        if (value instanceof java.sql.Timestamp timestamp) {
+            return timestamp.toInstant();
+        }
+        if (value instanceof java.time.OffsetDateTime offsetDateTime) {
+            return offsetDateTime.toInstant();
+        }
+        if (value instanceof Instant instant) {
+            return instant;
+        }
+        throw new IllegalStateException("Unsupported database timestamp type: " + value);
+    }
+
+    private static MapSqlParameterSource sampleParameters(LocationSample sample) {
         return new MapSqlParameterSource()
                 .addValue("sequence", sample.sequence())
                 .addValue("latitude", sample.latitude())
