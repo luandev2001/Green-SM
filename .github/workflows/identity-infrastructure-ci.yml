@@ -1,0 +1,105 @@
+name: Identity Infrastructure CI
+
+on:
+  push:
+    branches: [dev]
+    paths:
+      - "infrastructure/docker/**"
+      - ".env.example"
+      - ".github/workflows/identity-infrastructure-ci.yml"
+  pull_request:
+    paths:
+      - "infrastructure/docker/**"
+      - ".env.example"
+      - ".github/workflows/identity-infrastructure-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: identity-infrastructure-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-keycloak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate realm JSON
+        run: python3 -m json.tool infrastructure/docker/keycloak/realm/green-sm-realm.json > /dev/null
+
+      - name: Validate Docker Compose configuration
+        run: docker compose --env-file .env.example -f infrastructure/docker/docker-compose.yml config --quiet
+
+      - name: Start Keycloak and its PostgreSQL database
+        run: docker compose --env-file .env.example -f infrastructure/docker/docker-compose.yml up -d keycloak-postgres keycloak
+
+      - name: Wait for OIDC discovery and verify realm import
+        shell: bash
+        run: |
+          set -euo pipefail
+          discovery_file="$(mktemp)"
+          ready=false
+          for attempt in $(seq 1 90); do
+            if curl --silent --show-error --fail http://localhost:8180/realms/green-sm/.well-known/openid-configuration -o "$discovery_file"; then
+              ready=true
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ready" != "true" ]; then
+            docker compose --env-file .env.example -f infrastructure/docker/docker-compose.yml logs keycloak
+            exit 1
+          fi
+          python3 - "$discovery_file" <<'PY'
+          import json
+          import sys
+          from urllib.parse import urlparse
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              metadata = json.load(source)
+
+          expected_issuer = "http://localhost:8180/realms/green-sm"
+          assert metadata["issuer"] == expected_issuer, metadata.get("issuer")
+          assert urlparse(metadata["authorization_endpoint"]).path.endswith("/protocol/openid-connect/auth")
+          assert urlparse(metadata["token_endpoint"]).path.endswith("/protocol/openid-connect/token")
+          assert metadata["jwks_uri"].startswith(expected_issuer)
+          print("OIDC discovery metadata is valid for the imported Green SM realm.")
+          PY
+          docker exec greensm-keycloak /opt/keycloak/bin/kcadm.sh config credentials \
+            --server http://localhost:8080 \
+            --realm master \
+            --user local-admin \
+            --password replace-with-a-long-random-keycloak-admin-password
+          docker exec greensm-keycloak /opt/keycloak/bin/kcadm.sh get clients -r green-sm > /tmp/greensm-keycloak-clients.json
+          python3 - /tmp/greensm-keycloak-clients.json <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as source:
+              clients = {client["clientId"]: client for client in json.load(source)}
+
+          expected = {
+              "greensm-passenger-web",
+              "greensm-admin-web",
+              "greensm-driver-mobile",
+          }
+          assert expected.issubset(clients), expected - clients.keys()
+          for client_id in expected:
+              client = clients[client_id]
+              assert client["publicClient"] is True, client_id
+              assert client["standardFlowEnabled"] is True, client_id
+              assert client["directAccessGrantsEnabled"] is False, client_id
+              assert client["attributes"]["pkce.code.challenge.method"] == "S256", client_id
+
+          api = clients["greensm-platform-api"]
+          assert api["bearerOnly"] is True
+          print("Passenger, Admin, Driver PKCE clients and API resource client are imported correctly.")
+          PY
+
+      - name: Stop Keycloak infrastructure
+        if: always()
+        run: docker compose --env-file .env.example -f infrastructure/docker/docker-compose.yml down -v
