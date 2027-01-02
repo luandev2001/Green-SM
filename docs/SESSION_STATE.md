@@ -52,7 +52,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Risks and next work
 - Run Driver Mobile typecheck and Jest tests when a runner is available; resolve issues without blocking unrelated development.
-- Backend CI run 53256618046 passed 24 tests including OIDC security tests. Identity Infrastructure CI run 53256756325 passed Keycloak startup, realm import, OIDC discovery, and client configuration. Configure Google credentials manually in Keycloak and verify real login; then continue authenticated driver application services and APIs.
+- Backend CI run 53256811683 passed 24 tests including OIDC security tests. Identity Infrastructure CI run 53256756325 passed Keycloak startup, realm import, OIDC discovery, and client configuration. Configure Google credentials manually in Keycloak and verify real login; then continue authenticated driver application services and APIs.
 - Implement authenticated driver application services and HTTP endpoints using the validated JWT subject and server-owned device/session binding. No unauthenticated GPS endpoint may be exposed.
 - Add authenticated application services and API endpoints around the session and batch repositories; implement request-level idempotency mapping, rate limits, and upload retry policy.
 - Implement authenticated location batch ingestion and server-side session revocation.
