@@ -86,13 +86,14 @@ class DriverLocationBatchRepositoryTests {
     @Test
     void acknowledgesPreviouslyAcceptedSequencesWithoutDuplicatingHistory() {
         Fixture fixture = createFixture();
+        LocationSample firstSample = sample(1, 10.75, 106.65);
         batches.ingest(UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "first-batch", List.of(sample(1, 10.75, 106.65)));
+                "first-batch", List.of(firstSample));
 
         BatchAcknowledgement duplicate = batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
                 "retry-with-new-key",
-                List.of(sample(1, 10.75, 106.65), sample(2, 10.76, 106.66)));
+                List.of(firstSample, sample(2, 10.76, 106.66)));
 
         assertThat(duplicate.acceptedCount()).isEqualTo(1);
         assertThat(duplicate.duplicateCount()).isEqualTo(1);
@@ -149,13 +150,14 @@ class DriverLocationBatchRepositoryTests {
     @Test
     void acceptsDelayedUploadsOnlyDuringOfflineGrace() {
         Fixture fixture = createFixture();
+        LocationSample capturedBeforeOffline = sample(1, 10.75, 106.65);
         assertThat(sessions.endSession(
                 fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
                 "DRIVER_OFFLINE", Duration.ofMinutes(5))).isTrue();
 
         BatchAcknowledgement accepted = batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "offline-upload", List.of(sample(1, 10.75, 106.65)));
+                "offline-upload", List.of(capturedBeforeOffline));
 
         assertThat(accepted.acceptedCount()).isEqualTo(1);
     }
@@ -186,7 +188,7 @@ class DriverLocationBatchRepositoryTests {
     private static LocationSample sample(long sequence, double latitude, double longitude) {
         return new LocationSample(
                 sequence, latitude, longitude, 5.0f, 2.5f, 90.0f,
-                Instant.ofEpochMilli(1_700_000_000_000L + sequence));
+                Instant.now());
     }
 
     private record Fixture(UUID driverId, UUID deviceId, UUID sessionId) {
