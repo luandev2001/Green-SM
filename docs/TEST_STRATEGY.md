@@ -17,6 +17,13 @@
 - Verify heartbeat lease renewal uses optimistic version checks and rejects stale versions.
 - Verify normal Offline receives only a bounded upload grace window; security revocation receives none.
 - Verify background location permission is required before an ACTIVE tracking session can be created.
+- Verify batch history, latest-location state, and acknowledgement watermark commit atomically.
+- Verify idempotency replay returns the original receipt, including after session revocation.
+- Verify same idempotency key with changed sample content is rejected.
+- Verify duplicate sequence payloads are identical to previously accepted samples.
+- Verify monotonic sequence gaps are accepted after bounded mobile queue retention, while out-of-order batches are rejected.
+- Verify failed batch transactions leave no receipt or partial history rows.
+- Verify older sessions cannot overwrite latest-location state from a newer session.
 
 ## Driver location test cases
 - Reject Online transition without an authorized session and explicit location-sharing consent.
