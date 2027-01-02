@@ -8,6 +8,17 @@
 - Use idempotency keys for retryable state-changing operations where duplicate execution is harmful.
 - Define pagination, filtering, sorting, timestamps, and timezone behavior consistently.
 
+## Authentication and identity
+
+### API-006 — Read current authenticated identity
+- **Method:** GET /api/v1/auth/me
+- **Authentication:** Bearer access token issued by the configured Keycloak realm.
+- **Validation:** API validates JWT signature using the issuer JWKS, exact `iss`, timestamp claims, and the `greensm-platform-api` audience.
+- **Response:** issuer, subject, preferred username, email (when present), and supported realm roles (PASSENGER, DRIVER, ADMIN).
+- **Identity rule:** Use `(issuer, subject)` as the external identity key. Email and username are mutable attributes and must not be used as primary identity keys.
+- **Authorization:** The API maps allowlisted Keycloak realm roles to Spring Security authorities. `/api/v1/driver/**` requires DRIVER, `/api/v1/passenger/**` requires PASSENGER, and `/api/v1/admin/**` requires ADMIN. Domain services must still enforce account status, driver verification, resource ownership, and trip-level authorization.
+- **Public endpoints:** `/api/v1/system/ping` and `/actuator/health/**` are public. Unmatched routes are denied by default.
+
 ## Driver availability and location ingestion — proposed contracts
 
 These contracts remain proposed API designs and are not exposed as HTTP endpoints yet. The database schema, internal JDBC session persistence, and transactional location batch persistence are implemented and verified by PostGIS-backed Backend CI run 53255558833. Public endpoints still require authenticated driver identity, authorization, request-level idempotency handling, rate limiting, and a reviewed location privacy policy.
