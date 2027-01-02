@@ -19,16 +19,21 @@
 10. Implemented an iOS Core Location module, Always permission flow, location background mode, and SQLite queue with iOS file protection.
 11. Added 15-minute queue retention, batch reads capped at 500, sequence-based acknowledgement, and adapter validation tests.
 
-### Implemented — verification pending\n1. Accepted ADR-012 for PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC.\n2. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, and PostgreSQL JDBC driver using Spring Boot dependency management.\n3. Added V1 migration for driver devices, availability sessions, location batches, location history, and latest locations with ownership/idempotency/spatial constraints.\n4. Added local PostGIS Compose service and .env.example; configured opt-in Flyway startup.\n\n### Implemented — verification pending
+### Implemented — verification pending
+1. Accepted ADR-012 for PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC.
+2. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, and PostgreSQL JDBC driver using Spring Boot dependency management.
+3. Added V1 migration for driver devices, availability sessions, location batches, location history, and latest locations with ownership, idempotency, and spatial constraints.
+4. Added local PostGIS Compose service and .env.example; configured opt-in Flyway startup.
 5. Added JDBC persistence for driver device registration, availability session creation, optimistic heartbeat lease renewal, local Offline grace, and security revocation.
-6. Added repository integration tests for single-active-session enforcement, device revocation/platform binding, permission gate, and grace-window behavior.
+6. Added session repository integration tests for single-active-session enforcement, device revocation/platform binding, permission gate, and grace-window behavior.
+7. Added transactional JDBC location batch persistence with per-session row locking, idempotency-key replay, payload hash conflict detection, duplicate sequence payload checks, contiguous sequence validation, PostGIS history inserts, latest-location upsert guarded against older sessions, and durable acknowledgement updates.
+8. Added batch repository integration tests for accepted batches, idempotent replay after revocation, changed payload conflicts, duplicate sequences, sequence-gap rollback, and Offline grace uploads.
 
-### Implemented — verification pending\n7. Added transactional JDBC location batch persistence with per-session row locking, idempotency-key replay, payload hash conflict detection, duplicate sequence payload checks, contiguous sequence validation, PostGIS history inserts, latest-location upsert guarded against older sessions, and durable acknowledgement updates.\n8. Added integration tests for accepted batches, idempotent replay after revocation, changed payload conflicts, duplicate sequences, sequence-gap rollback, and Offline grace uploads.\n\n### In progress
+### In progress
 1. Verify generated Codegen interfaces and Android/iOS native compilation; CI is useful evidence but does not block parallel development.
 2. Run native location lifecycle tests on physical Android and iOS devices.
 3. Connect Online/Offline to authenticated backend-issued tracking sessions.
 4. Implement durable batch upload, idempotent server ingestion, retry/backoff, and acknowledgement only after server commit.
-5. Add PostgreSQL/PostGIS migrations and local infrastructure.
 5. Complete observability, API conventions, CI coverage, and operational smoke tests.
 6. Verify all builds and update session handoff.
 
