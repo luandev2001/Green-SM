@@ -125,4 +125,4 @@ Public clients must not contain a client secret. Do not use the Resource Owner P
 
 ## Verification status
 
-The Spring Security implementation and tests have been committed. Backend CI run 53256618046 passed Maven verify with 24 tests and no failures. Identity Infrastructure CI run 53256756325 is verifying Docker Compose startup, realm import, OIDC discovery, and imported client configuration. Google OAuth credentials and a real browser/mobile login have not yet been configured or executed.
+The Spring Security implementation and tests have been committed. Backend CI run 53256618046 passed Maven verify with 24 tests and no failures. Identity Infrastructure CI run 53256756325 passed Docker Compose validation, Keycloak 26.8.4 startup, realm import, OIDC discovery, and admin-API checks for all OIDC clients. Google OAuth credentials and a real browser/mobile login have not yet been configured or executed.
