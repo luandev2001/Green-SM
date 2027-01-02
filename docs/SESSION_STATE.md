@@ -24,7 +24,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - Native iOS Core Location TurboModule, When In Use / Always permission flow, background location mode, file-protected SQLite queue, serialized write queue, 15-minute retention, batch limit 500, explicit acknowledgement, and Offline queue drain.
 - Typed React Native Codegen contract and TypeScript adapter with validation for status, coordinates, timestamps, sequence values, and batch payloads.
 - DriverLocationSessionManager serializes Online/Offline transitions, requires explicit consent and a session authorization flag, checks permission, and fails closed if native startup fails.
-- Jest tests added for session lifecycle and native bridge validation.
+- Jest tests added for session lifecycle and native bridge validation. Backend integration tests added for PostGIS migration/schema verification and driver availability session persistence invariants.
 - Proposed API-001 through API-005 contracts document server-issued tracking sessions, session leases, heartbeat, local-first Offline, idempotent batch ingestion, and durable acknowledgements.
 - ADR-012 accepted. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, PostgreSQL JDBC driver, V1 migration for driver/session/location persistence, datasource configuration, local PostGIS Compose service, and root .env.example. Added DriverAvailabilitySessionRepository for device registration, session creation, heartbeat/lease renewal, Offline termination and security revocation. Session creation requires a non-revoked device and ALWAYS/background location permission.
 - docs/ENGINEERING_WORKFLOW.md records the early-development policy that CI does not block continued feature implementation.
@@ -39,7 +39,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Verification state
 - Backend CI, Web CI, and earlier Driver Mobile JS checks passed in previous runs.
-- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run triggered by the first persistence dependency commit was cancelled by a subsequent push; a fresh backend verification is being triggered.
+- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run 12 passed Maven verify. A later PostGIS-backed integration run is in progress against the latest backend test code.
 - Android Gradle assembleDebug: NOT VERIFIED in this turn.
 - iOS Simulator Xcode build: NOT VERIFIED in this turn.
 - Physical Android/iOS device behavior: NOT VERIFIED.
