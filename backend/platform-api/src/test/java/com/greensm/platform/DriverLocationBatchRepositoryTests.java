@@ -20,8 +20,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 class DriverLocationBatchRepositoryTests {
 
-    private static final String HASH_A = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    private static final String HASH_B = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
     @Autowired
     private DriverAvailabilitySessionRepository sessions;
@@ -39,7 +37,7 @@ class DriverLocationBatchRepositoryTests {
 
         BatchAcknowledgement accepted = batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "batch-001", HASH_A, samples);
+                "batch-001", samples);
 
         assertThat(accepted.acceptedCount()).isEqualTo(2);
         assertThat(accepted.duplicateCount()).isZero();
@@ -66,7 +64,7 @@ class DriverLocationBatchRepositoryTests {
 
         BatchAcknowledgement replay = batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "batch-001", HASH_A, samples);
+                "batch-001", samples);
         assertThat(replay).isEqualTo(new BatchAcknowledgement(
                 accepted.batchId(), 2, 0, 2, true));
     }
@@ -77,11 +75,11 @@ class DriverLocationBatchRepositoryTests {
         List<LocationSample> samples = List.of(sample(1, 10.75, 106.65));
 
         batches.ingest(UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "same-key", HASH_A, samples);
+                "same-key", samples);
 
         assertThatThrownBy(() -> batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "same-key", HASH_B, samples))
+                "same-key", samples))
                 .isInstanceOf(DriverLocationBatchRepository.IdempotencyConflictException.class);
     }
 
@@ -89,11 +87,11 @@ class DriverLocationBatchRepositoryTests {
     void acknowledgesPreviouslyAcceptedSequencesWithoutDuplicatingHistory() {
         Fixture fixture = createFixture();
         batches.ingest(UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "first-batch", HASH_A, List.of(sample(1, 10.75, 106.65)));
+                "first-batch", List.of(sample(1, 10.75, 106.65)));
 
         BatchAcknowledgement duplicate = batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "retry-with-new-key", HASH_B,
+                "retry-with-new-key",
                 List.of(sample(1, 10.75, 106.65), sample(2, 10.76, 106.66)));
 
         assertThat(duplicate.acceptedCount()).isEqualTo(1);
@@ -109,11 +107,11 @@ class DriverLocationBatchRepositoryTests {
     void rejectsChangedPayloadForPreviouslyAcceptedSequence() {
         Fixture fixture = createFixture();
         batches.ingest(UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "original-batch", HASH_A, List.of(sample(1, 10.75, 106.65)));
+                "original-batch", List.of(sample(1, 10.75, 106.65)));
 
         assertThatThrownBy(() -> batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "mutated-retry", HASH_B, List.of(sample(1, 10.751, 106.65))))
+                "mutated-retry", List.of(sample(1, 10.751, 106.65))))
                 .isInstanceOf(DriverLocationBatchRepository.IdempotencyConflictException.class);
     }
 
@@ -123,7 +121,7 @@ class DriverLocationBatchRepositoryTests {
 
         assertThatThrownBy(() -> batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "gap-batch", HASH_A, List.of(sample(2, 10.76, 106.66))))
+                "gap-batch", List.of(sample(2, 10.76, 106.66))))
                 .isInstanceOf(DriverLocationBatchRepository.InvalidLocationBatchException.class);
 
         Integer batchCount = jdbcTemplate.queryForObject(
@@ -145,7 +143,7 @@ class DriverLocationBatchRepositoryTests {
 
         BatchAcknowledgement accepted = batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "offline-upload", HASH_A, List.of(sample(1, 10.75, 106.65)));
+                "offline-upload", List.of(sample(1, 10.75, 106.65)));
 
         assertThat(accepted.acceptedCount()).isEqualTo(1);
     }
@@ -159,7 +157,7 @@ class DriverLocationBatchRepositoryTests {
 
         assertThatThrownBy(() -> batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "revoked-upload", HASH_A, List.of(sample(1, 10.75, 106.65))))
+                "revoked-upload", List.of(sample(1, 10.75, 106.65))))
                 .isInstanceOf(DriverLocationBatchRepository.SessionNotAcceptingLocationsException.class);
     }
 
