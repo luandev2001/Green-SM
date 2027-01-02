@@ -72,6 +72,7 @@ CREATE TABLE driver_location_batches (
     ),
     CONSTRAINT ck_location_batches_ack CHECK (acknowledged_through_sequence >= 0),
     CONSTRAINT uq_location_batches_idempotency UNIQUE (tracking_session_id, idempotency_key),
+    CONSTRAINT uq_location_batches_owner UNIQUE (id, tracking_session_id, driver_id, device_id),
     CONSTRAINT fk_location_batches_session
         FOREIGN KEY (tracking_session_id, driver_id, device_id)
         REFERENCES driver_availability_sessions (id, driver_id, device_id)
@@ -103,7 +104,8 @@ CREATE TABLE driver_location_history (
         FOREIGN KEY (tracking_session_id, driver_id, device_id)
         REFERENCES driver_availability_sessions (id, driver_id, device_id),
     CONSTRAINT fk_location_history_batch
-        FOREIGN KEY (batch_id) REFERENCES driver_location_batches (id)
+        FOREIGN KEY (batch_id, tracking_session_id, driver_id, device_id)
+        REFERENCES driver_location_batches (id, tracking_session_id, driver_id, device_id)
 );
 
 CREATE INDEX idx_location_history_location_gist
