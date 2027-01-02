@@ -120,3 +120,35 @@ Driver availability sessions, idempotent location history, latest-location state
 
 ### Reconsideration triggers
 Reconsider if Spring Boot 4 dependency management, PostGIS image availability, developer host architecture, or production hosting constraints reveal a compatibility or operational blocker.
+
+## ADR-013 — Centralized OIDC Identity with Keycloak and Google Identity Brokering
+**Status:** Accepted
+
+### Context
+Green SM serves Passenger Web, Admin Web, and Driver Mobile clients. Authentication must be shared across these clients without creating a separate password and session system in the ride-hailing backend. Google sign-in is required as an external identity option. The backend must validate access tokens and enforce domain roles without trusting user or driver identifiers supplied by clients.
+
+### Decision
+- Use Keycloak 26.8.4 as the central OpenID Connect Identity Provider and account-management boundary.
+- Configure Google as an upstream OIDC/social Identity Provider through Keycloak Identity Brokering. Applications integrate with Keycloak only; they do not integrate directly with Google.
+- Use separate public OIDC clients for Passenger Web, Admin Web, and Driver Mobile. All use Authorization Code Flow with PKCE S256; no client secret is embedded in browser or native applications.
+- Define `greensm-platform-api` as the resource-server audience. A Keycloak client scope adds this audience to application access tokens.
+- Configure Spring Boot 4.0.10 as a stateless OAuth2 Resource Server. Validate token signature, issuer, timestamps, and audience; map only the allowlisted Keycloak realm roles PASSENGER, DRIVER, and ADMIN.
+- Use the immutable external identity pair `(issuer, subject)` for account linking. Email is not a primary key.
+- Keep Keycloak persistence in a dedicated PostgreSQL database, separate from Green SM business data.
+- Use Keycloak development mode only for local development. Production requires HTTPS, production mode, managed secrets, strict hostname, backups, and high availability.
+
+### Alternatives
+1. Direct Google integration in every client — rejected because it duplicates identity-provider configuration, complicates account linking, and creates multiple token issuers for the API.
+2. Build and operate a custom Spring Authorization Server — rejected because it recreates credential, MFA, session, recovery, federation, and account-management responsibilities.
+3. Keycloak without external identity brokering — not selected because Google login is an explicit product requirement.
+
+### Consequences and risks
+- Security: Keycloak is the trust anchor for API identity and role claims. Realm/client configuration changes must be reviewed. Access tokens must target the API audience. Public clients use PKCE and never hold secrets. Role grants for DRIVER and ADMIN require business approval.
+- Performance: JWT verification is local using cached JWKS keys and avoids a remote introspection call on every API request. Key rotation and JWKS refresh must be observed. Token size increases with claims and roles; keep claims minimal.
+- Reliability: Keycloak outage blocks new logins and refreshes. Existing unexpired JWTs can continue to be validated with cached signing keys. Define short access-token lifetimes, refresh behavior, and recovery procedures.
+- Operations: Keycloak requires database backup/restore, patching, TLS, monitoring, admin access control, and HA sizing. Realm JSON import is a bootstrap mechanism, not a production configuration reconciliation system.
+- Migration/rollback: preserve the issuer and subject mapping across migrations. Back up the Keycloak database before upgrades. Keycloak database migrations may not be reversible by downgrading the container; restore the matching database backup for rollback. If replacing the IdP, implement an explicit identity-link migration before switching issuers.
+- Application authorization remains in Green SM. Keycloak authenticates users and supplies coarse platform roles; domain rules such as driver verification, account suspension, trip ownership, and operational scope must be checked by application services.
+
+### Reconsideration triggers
+Reconsider Keycloak hosting or federation if the platform adopts a managed enterprise IdP, requires multi-region identity, changes its compliance or availability targets, or measured identity workloads justify a different architecture.
