@@ -10,7 +10,7 @@
 
 ## Driver availability and location ingestion — proposed contracts
 
-These contracts are design baselines, not implemented endpoints. They require an authenticated driver identity, device registration, server-side session persistence, and a reviewed location privacy policy.
+These contracts remain proposed API designs and are not exposed as HTTP endpoints yet. The initial database schema and internal JDBC session persistence are implemented. Public endpoints still require authenticated driver identity, authorization, idempotency handling, and a reviewed location privacy policy.
 
 ### API-001 — Start driver availability session
 - **Method:** POST /api/v1/driver/availability-sessions
@@ -62,4 +62,4 @@ Use a consistent envelope with code, message, correlationId, and optional fieldE
 WebSocket is the proposed realtime transport. Define authentication at connection establishment, authorization per subscription, heartbeat, reconnect, backpressure, stale connection handling, and event versioning.
 
 ## Status
-Driver API-001 through API-005 are proposed contracts pending Identity, device, database, security, and mobile lease-enforcement design review. No driver availability or location ingestion endpoint is implemented or frozen.
+Driver API-001 through API-005 remain proposed contracts. Database schema and internal session repository foundations exist, but no driver availability or location ingestion HTTP endpoint is implemented or frozen. Authentication, API idempotency, lease policy, and privacy review remain open.
