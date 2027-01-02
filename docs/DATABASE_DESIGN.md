@@ -57,5 +57,32 @@
 ## Migration policy
 Use versioned forward migrations. Prefer expand/contract for changes requiring rolling deployment. Never edit an already-applied migration in shared environments; add a corrective migration.
 
+## Initial migration V1
+
+The first Flyway migration creates:
+- `driver_devices`: device ownership and revocation metadata.
+- `driver_availability_sessions`: server-owned availability/tracking lifecycle, heartbeat, lease, and accepted sequence watermark.
+- `driver_location_batches`: idempotency receipts and durable acknowledgement metadata.
+- `driver_location_history`: append-only location samples with session-scoped sequence uniqueness.
+- `driver_latest_locations`: one latest spatial sample per driver.
+
+The migration enables PostGIS and stores spatial points as `GEOGRAPHY(POINT, 4326)`. Writers must construct points with longitude first and latitude second:
+`ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography`.
+
+Integrity rules include one ACTIVE session per driver, device ownership through a composite foreign key, unique sequence per tracking session, idempotency key uniqueness per session, coordinate/range checks, and composite batch/session ownership. The API must write the batch receipt and history rows in one transaction before acknowledging a batch.
+
+This is an initial schema foundation, not a complete identity model. Driver identity is represented by UUID references until the Identity/Driver domain tables are implemented. Location retention, archival, deletion, partitioning, encryption, and access audit policies remain open and must be decided before production.
+
+## Local database
+
+Compose file: `infrastructure/docker/docker-compose.yml`.
+
+1. Copy `.env.example` to `.env` and replace the local password.
+2. Start the database from the repository root:
+   `docker compose --env-file .env -f infrastructure/docker/docker-compose.yml up -d`.
+3. Enable migrations for the backend process with `DB_MIGRATIONS_ENABLED=true`.
+
+The PostgreSQL 18 image volume is mounted at `/var/lib/postgresql`. The local Compose service is development-only and publishes port 5432 by default. Do not expose it publicly.
+
 ## Decision status
-PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC is proposed in ADR-012 and pending project-owner approval. No database dependency or Compose service is committed yet.
+ADR-012 is accepted. PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC are the initial persistence baseline. The migration and local Compose service are committed; execution against a live database remains to be verified.
