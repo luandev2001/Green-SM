@@ -102,4 +102,4 @@ jobs:
 
       - name: Stop Keycloak infrastructure
         if: always()
-        run: docker compose --env-file .env.example -f infrastructure/docker/docker-compose.yml down -v
+        run: docker compose --env-file .env.example -f infrastructure/docker/docker-compose.yml down
