@@ -79,3 +79,4 @@ The React Native app shell, native Android/iOS project foundations, typed TurboM
 
 ## Status
 Backend and web foundations passed CI. Driver Mobile JavaScript/TypeScript foundation passed earlier CI; native location implementation is committed and awaits updated build/test evidence and physical-device validation.
+\n## Identity and authentication\n\nGreen SM uses Keycloak as the central OIDC provider, with Google configured as an upstream identity provider. See [Identity and Access](docs/IDENTITY_AND_ACCESS.md) for local Keycloak startup, realm/client setup, Google broker configuration, and backend token validation.\n
