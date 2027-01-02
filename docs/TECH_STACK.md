@@ -5,7 +5,7 @@
 |---|---|
 | Backend language | Java 21 |
 | Backend framework | Spring Boot 4.0.10 |
-| Backend build | Apache Maven 3.10.3 via Maven Wrapper 3.4.0 |
+| Backend build | Apache Maven 3.10.3 via Maven Wrapper 3.4.0 |\n| Persistence | Spring JDBC + PostgreSQL JDBC Driver |\n| Database migrations | Spring Boot Flyway starter + Flyway PostgreSQL module |\n| Database | PostgreSQL 18 + PostGIS 3.7 |
 | Passenger/Admin | React 19.3.1 + TypeScript 7.1.2 |
 | Web bundler | Vite 8.4.5 + @vitejs/plugin-react 6.3.1 |
 | Driver application | React Native 0.89.1 + React 19.3.0 |
@@ -29,7 +29,7 @@
 - React Native requires Node 22.11.0 or newer. Repository Node is pinned to 26.15.0 in .nvmrc; CI verifies npm 11.21.3.
 - Apache Maven 3.10.3 is used through Maven Wrapper 3.4.0 with SHA-256 and SHA-512 distribution checksums.
 - Android SDK 37 was not available in the stable SDK repository during CI setup; the generated template was adjusted to stable Android SDK 36 / Build Tools 36.0.0.
-- Spring Boot 4 documentation recommends the Flyway starter and a database-specific Flyway module for PostgreSQL. PostgreSQL support is provided by org.flywaydb:flyway-database-postgresql; the exact Flyway version should be inherited from the Spring Boot 4.0.10 dependency management.
+- Spring Boot 4 documentation recommends spring-boot-starter-flyway and the database-specific org.flywaydb:flyway-database-postgresql module for PostgreSQL; versions are inherited from Spring Boot 4.0.10 dependency management. Spring JDBC and PostgreSQL JDBC are also added.
 - The PostGIS Docker project lists PostgreSQL 18 + PostGIS 3.7 as its recommended baseline for new deployments. PostgreSQL 19 is available but is not the conservative initial choice. PostgreSQL 18 uses /var/lib/postgresql as its volume path, not the older /var/lib/postgresql/data path.
 - PostGIS image compatibility and architecture must be rechecked for each developer host and CI runner before Compose is finalized.
 
