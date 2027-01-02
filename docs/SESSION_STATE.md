@@ -1,7 +1,7 @@
 # Session State
 
 ## Current milestone
-Phase 02 — Project Foundation, Driver Mobile native location capability and backend API contract design.
+Phase 03 — Identity and Driver Management: Keycloak OIDC foundation verified; application login clients and authenticated driver APIs are next.
 
 ## Confirmed decisions
 - Hybrid platform: Passenger Web, Admin Web, React Native Driver App with native Android/iOS background-location integration.
@@ -28,7 +28,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - Jest tests added for session lifecycle and native bridge validation. Backend integration tests added for PostGIS migration/schema verification and driver availability session persistence invariants.
 - Proposed API-001 through API-005 contracts document server-issued tracking sessions, session leases, heartbeat, local-first Offline, idempotent batch ingestion, and durable acknowledgements.
 - ADR-012 accepted. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, PostgreSQL JDBC driver, V1 migration for driver/session/location persistence, datasource configuration, local PostGIS Compose service, and root .env.example. Added DriverAvailabilitySessionRepository for device registration, session creation, heartbeat/lease renewal, Offline termination and security revocation. Session creation requires a non-revoked device and ALWAYS/background location permission.
-- Keycloak 26.8.4 local Compose service with dedicated PostgreSQL 18 database and imported `green-sm` realm; public Passenger/Admin/Driver clients use PKCE S256 and the API audience scope.
+- Keycloak 26.8.4 local Compose service with dedicated PostgreSQL 18 database and imported `green-sm` realm; public Passenger/Admin/Driver clients use PKCE S256 and the API audience scope. Identity Infrastructure CI run 53256756325 verified live startup, realm import, OIDC discovery, and client configuration. Passenger/Admin Vite ports are pinned to 5173/5174 to match redirect URIs.
 - Spring Boot OAuth2 Resource Server configuration validates OIDC issuer and `greensm-platform-api` audience; allowlisted Keycloak realm roles map to Spring Security authorities; stateless route guards deny unmatched paths.
 - Added `GET /api/v1/auth/me` and security tests for anonymous access, identity claims, realm-role mapping, and route authorization.
 - docs/IDENTITY_AND_ACCESS.md documents Google identity brokering setup, local bootstrap, client configuration, security boundaries, and production requirements.
@@ -52,7 +52,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Risks and next work
 - Run Driver Mobile typecheck and Jest tests when a runner is available; resolve issues without blocking unrelated development.
-- Backend CI run 53256811683 passed 24 tests including OIDC security tests. Identity Infrastructure CI run 53256756325 passed Keycloak startup, realm import, OIDC discovery, and client configuration. Configure Google credentials manually in Keycloak and verify real login; then continue authenticated driver application services and APIs.
+- Backend CI run 53256811683 passed 24 tests including OIDC security tests. Identity Infrastructure CI run 53256756325 passed Keycloak startup, realm import, OIDC discovery, and client configuration. Next integrate a maintained OIDC client into Passenger/Admin Web and native system-browser PKCE into Driver Mobile. Google provider configuration requires project-owner Google OAuth credentials and remains a separate pending task. Then implement authenticated driver application services and APIs.
 - Implement authenticated driver application services and HTTP endpoints using the validated JWT subject and server-owned device/session binding. No unauthenticated GPS endpoint may be exposed.
 - Add authenticated application services and API endpoints around the session and batch repositories; implement request-level idempotency mapping, rate limits, and upload retry policy.
 - Implement authenticated location batch ingestion and server-side session revocation.
