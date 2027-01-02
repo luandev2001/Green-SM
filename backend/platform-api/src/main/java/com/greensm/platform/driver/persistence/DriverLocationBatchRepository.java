@@ -1,6 +1,7 @@
 package com.greensm.platform.driver.persistence;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -248,7 +249,7 @@ public class DriverLocationBatchRepository {
                         && Objects.equals((Float) rs.getObject("accuracy_meters"), sample.accuracyMeters())
                         && Objects.equals((Float) rs.getObject("speed_meters_per_second"), sample.speedMetersPerSecond())
                         && Objects.equals((Float) rs.getObject("heading_degrees"), sample.headingDegrees())
-                        && toInstant(rs.getObject("recorded_at")).equals(sample.recordedAt()));
+                        && toInstant(rs.getObject("recorded_at")).equals(sample.recordedAt().truncatedTo(ChronoUnit.MICROS)));
         return !matches.isEmpty() && matches.getFirst();
     }
 
@@ -273,7 +274,7 @@ public class DriverLocationBatchRepository {
                 .addValue("accuracy", sample.accuracyMeters())
                 .addValue("speed", sample.speedMetersPerSecond())
                 .addValue("heading", sample.headingDegrees())
-                .addValue("recordedAt", sample.recordedAt());
+                .addValue("recordedAt", sample.recordedAt().truncatedTo(ChronoUnit.MICROS));
     }
 
     private static String calculatePayloadSha256(List<LocationSample> samples) {
@@ -286,7 +287,7 @@ public class DriverLocationBatchRepository {
                     .append(sample.accuracyMeters() == null ? "-" : Float.toHexString(sample.accuracyMeters())).append('|')
                     .append(sample.speedMetersPerSecond() == null ? "-" : Float.toHexString(sample.speedMetersPerSecond())).append('|')
                     .append(sample.headingDegrees() == null ? "-" : Float.toHexString(sample.headingDegrees())).append('|')
-                    .append(sample.recordedAt()).append('\n');
+                    .append(sample.recordedAt().truncatedTo(ChronoUnit.MICROS)).append('\n');
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
