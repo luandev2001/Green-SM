@@ -106,6 +106,18 @@ class DriverLocationBatchRepositoryTests {
     }
 
     @Test
+    void rejectsChangedPayloadForPreviouslyAcceptedSequence() {
+        Fixture fixture = createFixture();
+        batches.ingest(UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
+                "original-batch", HASH_A, List.of(sample(1, 10.75, 106.65)));
+
+        assertThatThrownBy(() -> batches.ingest(
+                UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
+                "mutated-retry", HASH_B, List.of(sample(1, 10.751, 106.65))))
+                .isInstanceOf(DriverLocationBatchRepository.IdempotencyConflictException.class);
+    }
+
+    @Test
     void rejectsSequenceGapAndRollsBackBatchReceiptAndHistory() {
         Fixture fixture = createFixture();
 
@@ -164,7 +176,7 @@ class DriverLocationBatchRepositoryTests {
     private static LocationSample sample(long sequence, double latitude, double longitude) {
         return new LocationSample(
                 sequence, latitude, longitude, 5.0f, 2.5f, 90.0f,
-                Instant.now().minusSeconds(10));
+                Instant.ofEpochMilli(1_700_000_000_000L + sequence));
     }
 
     private record Fixture(UUID driverId, UUID deviceId, UUID sessionId) {
