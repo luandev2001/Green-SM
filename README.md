@@ -45,6 +45,18 @@ cd backend/platform-api
 - API smoke endpoint: `GET /api/v1/system/ping`
 - Health endpoint: `GET /actuator/health`
 
+## Local database
+
+The development database uses PostgreSQL 18 with PostGIS 3.7.
+
+```bash
+cp .env.example .env
+# Replace POSTGRES_PASSWORD and DB_PASSWORD in .env with a strong local password.
+docker compose --env-file .env -f infrastructure/docker/docker-compose.yml up -d
+```
+
+When running the backend against this database, set `DB_MIGRATIONS_ENABLED=true` and provide `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`. Flyway is disabled by default so the backend scaffold can still start without a local database.
+
 ## Web clients
 From repository root:
 
