@@ -23,7 +23,7 @@
 5. Added JDBC persistence for driver device registration, availability session creation, optimistic heartbeat lease renewal, local Offline grace, and security revocation.
 6. Added repository integration tests for single-active-session enforcement, device revocation/platform binding, permission gate, and grace-window behavior.
 
-### In progress
+### Implemented — verification pending\n7. Added transactional JDBC location batch persistence with per-session row locking, idempotency-key replay, payload hash conflict detection, duplicate sequence payload checks, contiguous sequence validation, PostGIS history inserts, latest-location upsert guarded against older sessions, and durable acknowledgement updates.\n8. Added integration tests for accepted batches, idempotent replay after revocation, changed payload conflicts, duplicate sequences, sequence-gap rollback, and Offline grace uploads.\n\n### In progress
 1. Verify generated Codegen interfaces and Android/iOS native compilation; CI is useful evidence but does not block parallel development.
 2. Run native location lifecycle tests on physical Android and iOS devices.
 3. Connect Online/Offline to authenticated backend-issued tracking sessions.
