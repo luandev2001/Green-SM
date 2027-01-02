@@ -42,7 +42,7 @@ class OidcResourceServerSecurityTests {
     }
 
     @Test
-    void identityEndpointReturnsOnlySelectedValidatedTokenClaims() throws Exception {
+    void identityEndpointReturnsOnlySelectedJwtClaims() throws Exception {
         mockMvc.perform(get("/api/v1/auth/me")
                         .accept(MediaType.APPLICATION_JSON)
                         .with(jwt().jwt(token -> token
