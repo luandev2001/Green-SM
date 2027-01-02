@@ -132,6 +132,21 @@ class DriverLocationBatchRepositoryTests {
     }
 
     @Test
+    void rejectsOutOfOrderSamplesWithinBatch() {
+        Fixture fixture = createFixture();
+
+        assertThatThrownBy(() -> batches.ingest(
+                UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
+                "out-of-order", List.of(sample(2, 10.76, 106.66), sample(1, 10.75, 106.65))))
+                .isInstanceOf(DriverLocationBatchRepository.InvalidLocationBatchException.class);
+
+        Integer batchCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM driver_location_batches WHERE tracking_session_id = ?",
+                Integer.class, fixture.sessionId());
+        assertThat(batchCount).isZero();
+    }
+
+    @Test
     void acceptsDelayedUploadsOnlyDuringOfflineGrace() {
         Fixture fixture = createFixture();
         assertThat(sessions.endSession(
