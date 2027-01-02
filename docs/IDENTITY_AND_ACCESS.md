@@ -2,11 +2,11 @@
 
 ## Architecture
 
-Keycloak is the central OpenID Connect (OIDC) identity provider for Green SM. Google is configured as an upstream social identity provider through Keycloak Identity Brokering.
+Keycloak is the central OpenID Connect (OIDC) identity provider for Green SM. Google is planned as an upstream social identity provider through Keycloak Identity Brokering; the Google OAuth client still needs to be configured by the project owner.
 
 - Keycloak owns credentials, password reset, MFA, login sessions, external identity links, and platform role assignment.
-- Google authenticates the user upstream. Green SM applications do not receive or validate Google tokens directly.
-- Passenger Web, Admin Web, and Driver Mobile are separate public OIDC clients and use Authorization Code Flow with PKCE (S256).
+- After the Google provider is configured, Google authenticates the user upstream. Green SM applications do not receive or validate Google tokens directly.
+- Keycloak provisions separate public OIDC clients for Passenger Web, Admin Web, and Driver Mobile. The intended application flow is Authorization Code with PKCE (S256); frontend and native login wiring remains a follow-up task.
 - The Spring Boot API is an OAuth2 Resource Server. It accepts Keycloak access tokens only.
 - The API validates the token signature using the realm JWKS, exact issuer, timestamps, and the `greensm-platform-api` audience.
 - Realm roles are mapped to Spring authorities: `PASSENGER` → `ROLE_PASSENGER`, `DRIVER` → `ROLE_DRIVER`, and `ADMIN` → `ROLE_ADMIN`.
@@ -125,4 +125,4 @@ Public clients must not contain a client secret. Do not use the Resource Owner P
 
 ## Verification status
 
-The Spring Security implementation and tests have been committed. Backend CI run 53256811683 passed Maven verify with 24 tests and no failures. Identity Infrastructure CI run 53256756325 passed Docker Compose validation, Keycloak 26.8.4 startup, realm import, OIDC discovery, and admin-API checks for all OIDC clients. Google OAuth credentials and a real browser/mobile login have not yet been configured or executed.
+The Spring Security implementation and tests have been committed. Passenger/Admin Vite development ports are pinned to 5173/5174 to match their registered Keycloak redirect URIs. The web and mobile applications do not yet execute the OIDC login flow; client-side OIDC libraries, callback handling, secure token lifecycle, and logout remain follow-up work. Backend CI run 53256811683 passed Maven verify with 24 tests and no failures. Identity Infrastructure CI run 53256756325 passed Docker Compose validation, Keycloak 26.8.4 startup, realm import, OIDC discovery, and admin-API checks for all OIDC clients. Google OAuth credentials and a real browser/mobile login have not yet been configured or executed.
