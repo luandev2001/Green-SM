@@ -26,12 +26,12 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - DriverLocationSessionManager serializes Online/Offline transitions, requires explicit consent and a session authorization flag, checks permission, and fails closed if native startup fails.
 - Jest tests added for session lifecycle and native bridge validation.
 - Proposed API-001 through API-005 contracts document server-issued tracking sessions, session leases, heartbeat, local-first Offline, idempotent batch ingestion, and durable acknowledgements.
-- ADR-012 accepted. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, PostgreSQL JDBC driver, V1 migration for driver/session/location persistence, datasource configuration, local PostGIS Compose service, and root .env.example.
+- ADR-012 accepted. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, PostgreSQL JDBC driver, V1 migration for driver/session/location persistence, datasource configuration, local PostGIS Compose service, and root .env.example. Added DriverAvailabilitySessionRepository for device registration, session creation, heartbeat/lease renewal, Offline termination and security revocation. Session creation requires a non-revoked device and ALWAYS/background location permission.
 - docs/ENGINEERING_WORKFLOW.md records the early-development policy that CI does not block continued feature implementation.
 
 ## Important boundaries / incomplete work
 - The session object is an application boundary, not cryptographic proof. Backend authentication and server-issued tracking-session authorization are not implemented yet.
-- Backend location batch ingestion, server-side idempotency, durable acknowledgement, session revocation, and upload retry scheduling are not implemented.
+- Backend location batch ingestion, server-side idempotency, durable acknowledgement, public API endpoints, authentication, and upload retry scheduling are not implemented. Session revocation is currently available only as an internal repository operation.
 - Android app-private SQLite is not encrypted with SQLCipher. iOS file protection is enabled; Android at-rest encryption and retention/deletion policy need security review.
 - No physical-device test has been performed. OS suspension, process termination, force-quit, vendor battery management, and permission changes remain platform validation work.
 - Android/iOS native build results remain NOT VERIFIED. Early development continues without waiting for CI green per ENGINEERING_WORKFLOW.md.
@@ -47,8 +47,8 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Risks and next work
 - Run Driver Mobile typecheck and Jest tests when a runner is available; resolve issues without blocking unrelated development.
-- Verify Maven dependency resolution, start the PostGIS Compose service, run Flyway V1, inspect schema/extension/indexes, then implement JDBC session and batch persistence.
-- Implement JDBC access patterns for session creation, heartbeat/lease renewal, and transactional batch ingestion with idempotent acknowledgements.
+- Verify the PostGIS-backed integration workflow, then implement transactional location batch ingestion and server-side idempotency/acknowledgement.
+- Add authenticated application services and API endpoints around the session repository; implement transactional location batch ingestion and durable idempotent acknowledgements.
 - Implement authenticated location batch ingestion and server-side session revocation.
 - Add Android encrypted local storage or an approved at-rest protection strategy before production use.
 - Add Android/iOS device test matrix for permissions, background, termination, offline, and recovery.
