@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgis/postgis:18-3.7
+    container_name: greensm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-greensm}
+      POSTGRES_USER: ${POSTGRES_USER:-greensm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+      TZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - greensm-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-greensm} -d ${POSTGRES_DB:-greensm}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    stop_grace_period: 1m
+
+volumes:
+  greensm-postgres-data:
+    name: greensm-postgres-data
