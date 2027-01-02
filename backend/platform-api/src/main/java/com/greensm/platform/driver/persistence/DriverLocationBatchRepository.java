@@ -109,11 +109,16 @@ public class DriverLocationBatchRepository {
         int accepted = 0;
         int duplicates = 0;
         Set<Long> batchSequences = new HashSet<>();
+        long previousBatchSequence = 0;
         for (LocationSample sample : samples) {
             validateSample(sample);
             if (!batchSequences.add(sample.sequence())) {
                 throw new InvalidLocationBatchException("A batch cannot contain duplicate sequence numbers");
             }
+            if (sample.sequence() <= previousBatchSequence) {
+                throw new InvalidLocationBatchException("Samples must be ordered by strictly increasing sequence");
+            }
+            previousBatchSequence = sample.sequence();
         }
 
         jdbc.update("""
@@ -142,12 +147,6 @@ public class DriverLocationBatchRepository {
                 duplicates++;
                 continue;
             }
-            if (sample.sequence() != lastAcceptedSequence + 1) {
-                throw new InvalidLocationBatchException(
-                        "Location sequence gap: expected " + (lastAcceptedSequence + 1)
-                                + " but received " + sample.sequence());
-            }
-
             jdbc.update("""
                     INSERT INTO driver_location_history (
                         tracking_session_id, driver_id, device_id, sequence,
