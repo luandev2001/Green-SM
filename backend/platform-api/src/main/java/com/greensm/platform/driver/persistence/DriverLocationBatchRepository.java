@@ -2,6 +2,7 @@ package com.greensm.platform.driver.persistence;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.sql.Timestamp;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -274,7 +275,7 @@ public class DriverLocationBatchRepository {
                 .addValue("accuracy", sample.accuracyMeters())
                 .addValue("speed", sample.speedMetersPerSecond())
                 .addValue("heading", sample.headingDegrees())
-                .addValue("recordedAt", sample.recordedAt().truncatedTo(ChronoUnit.MICROS));
+                .addValue("recordedAt", Timestamp.from(sample.recordedAt().truncatedTo(ChronoUnit.MICROS)));
     }
 
     private static String calculatePayloadSha256(List<LocationSample> samples) {
