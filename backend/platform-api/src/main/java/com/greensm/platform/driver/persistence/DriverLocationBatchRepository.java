@@ -131,6 +131,10 @@ public class DriverLocationBatchRepository {
 
         for (LocationSample sample : samples) {
             if (sample.sequence() <= lastAcceptedSequence) {
+                if (!matchesPreviouslyAcceptedSample(sessionId, sample)) {
+                    throw new IdempotencyConflictException(
+                            "A previously accepted sequence was retried with different location data");
+                }
                 duplicates++;
                 continue;
             }
@@ -218,6 +222,23 @@ public class DriverLocationBatchRepository {
                 "batchId", batchId));
 
         return new BatchAcknowledgement(batchId, accepted, duplicates, lastAcceptedSequence, false);
+    }
+
+    private boolean matchesPreviouslyAcceptedSample(UUID sessionId, LocationSample sample) {
+        List<Boolean> matches = jdbc.query("""
+                SELECT latitude, longitude, accuracy_meters, speed_meters_per_second,
+                       heading_degrees, recorded_at
+                FROM driver_location_history
+                WHERE tracking_session_id = :sessionId
+                  AND sequence = :sequence
+                """, Map.of("sessionId", sessionId, "sequence", sample.sequence()), (rs, rowNum) ->
+                Double.compare(rs.getDouble("latitude"), sample.latitude()) == 0
+                        && Double.compare(rs.getDouble("longitude"), sample.longitude()) == 0
+                        && Objects.equals((Float) rs.getObject("accuracy_meters"), sample.accuracyMeters())
+                        && Objects.equals((Float) rs.getObject("speed_meters_per_second"), sample.speedMetersPerSecond())
+                        && Objects.equals((Float) rs.getObject("heading_degrees"), sample.headingDegrees())
+                        && toInstant(rs.getObject("recorded_at")).equals(sample.recordedAt()));
+        return !matches.isEmpty() && matches.getFirst();
     }
 
     private static Instant toInstant(Object value) {\n        if (value instanceof java.sql.Timestamp timestamp) {\n            return timestamp.toInstant();\n        }\n        if (value instanceof java.time.OffsetDateTime offsetDateTime) {\n            return offsetDateTime.toInstant();\n        }\n        if (value instanceof Instant instant) {\n            return instant;\n        }\n        throw new IllegalStateException("Unsupported database timestamp type: " + value);\n    }\n\n    private static MapSqlParameterSource sampleParameters(LocationSample sample) {
