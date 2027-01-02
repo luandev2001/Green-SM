@@ -53,3 +53,17 @@
 
 ## Evidence policy
 Record exact command, environment, version, test count, result, and known exclusions. Tests not run must be marked NOT VERIFIED. Device-specific claims require device test evidence. CI is advisory during early development as described in ENGINEERING_WORKFLOW.md; release gates remain mandatory.
+
+## OIDC and authorization tests
+- Verify public health and ping endpoints remain accessible without a bearer token.
+- Verify protected identity endpoints reject anonymous requests with 401.
+- Verify `GET /api/v1/auth/me` projects only the approved issuer, subject, username, email, and platform role claims.
+- Verify Keycloak `realm_access.roles` maps only PASSENGER, DRIVER, and ADMIN to Spring Security authorities.
+- Verify a Passenger token cannot access Driver routes and a Driver token passes the route authorization layer.
+- Verify wrong issuer, wrong audience, invalid signature, expired token, and not-before violations are rejected using decoder-level integration tests against a controlled OIDC test issuer or a real local Keycloak instance.
+- Verify CORS preflight permits only configured web origins and does not enable cross-origin credentials.
+- Verify Google Identity Brokering using a real configured Google OAuth client; this test is environment-dependent and is not covered by mocked JWT tests.
+- Verify OIDC discovery and JWKS rotation/recovery against the local Keycloak service.
+
+## Current OIDC verification boundary
+MockMvc security tests exercise authorization and claim mapping without contacting Keycloak. They do not prove real JWT signature verification, issuer/audience decoder behavior, Keycloak realm import, Google login, or mobile browser redirect behavior. Those require the local Keycloak integration workflow and a configured Google OAuth client.
