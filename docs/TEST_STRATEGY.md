@@ -9,6 +9,15 @@
 - Performance: isolated connection, GPS ingestion, fanout, discovery, dispatch, and database workloads.
 - Security: authorization boundaries, IDOR, session revocation, sensitive-data logging, dependency and configuration checks.
 
+## Database and persistence integration tests
+- Start the pinned PostgreSQL/PostGIS service and let Flyway apply all versioned migrations.
+- Assert PostGIS is installed and the expected driver/session/location tables and GiST indexes exist.
+- Verify driver device ownership and revoked-device rejection.
+- Verify only one ACTIVE availability session per driver under the database partial unique index.
+- Verify heartbeat lease renewal uses optimistic version checks and rejects stale versions.
+- Verify normal Offline receives only a bounded upload grace window; security revocation receives none.
+- Verify background location permission is required before an ACTIVE tracking session can be created.
+
 ## Driver location test cases
 - Reject Online transition without an authorized session and explicit location-sharing consent.
 - Reject Online transition when location permission is denied or not yet granted.
