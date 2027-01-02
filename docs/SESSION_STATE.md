@@ -31,7 +31,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Important boundaries / incomplete work
 - The session object is an application boundary, not cryptographic proof. Backend authentication and server-issued tracking-session authorization are not implemented yet.
-- Backend location batch ingestion, server-side idempotency, durable acknowledgement, public API endpoints, authentication, and upload retry scheduling are not implemented. Session revocation is currently available only as an internal repository operation.
+- The internal DriverLocationBatchRepository now implements transactional ingestion, idempotent replay, payload hash conflict detection, duplicate sequence verification, contiguous sequence enforcement, history/latest persistence, and durable acknowledgement. Public API endpoints, authentication, rate limiting, upload retry scheduling, and operational metrics are not implemented. Session revocation is currently available only as an internal repository operation.
 - Android app-private SQLite is not encrypted with SQLCipher. iOS file protection is enabled; Android at-rest encryption and retention/deletion policy need security review.
 - No physical-device test has been performed. OS suspension, process termination, force-quit, vendor battery management, and permission changes remain platform validation work.
 - Android/iOS native build results remain NOT VERIFIED. Early development continues without waiting for CI green per ENGINEERING_WORKFLOW.md.
@@ -39,7 +39,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Verification state
 - Backend CI, Web CI, and earlier Driver Mobile JS checks passed in previous runs.
-- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run 12 passed Maven verify. The first PostGIS-backed integration attempt exposed malformed SQL in the batch hash constraint and duplicated trailing SQL; both were corrected. A fresh PostGIS-backed verification run is pending against the corrected migration.
+- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run 12 passed Maven verify. Backend CI run 53254250109 passed with PostgreSQL/PostGIS service: Flyway V1 applied, PostGIS extension/table/index assertions passed, and driver session repository integration tests passed. A new run is in progress for the location batch repository and tests.
 - Android Gradle assembleDebug: NOT VERIFIED in this turn.
 - iOS Simulator Xcode build: NOT VERIFIED in this turn.
 - Physical Android/iOS device behavior: NOT VERIFIED.
@@ -47,11 +47,11 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Risks and next work
 - Run Driver Mobile typecheck and Jest tests when a runner is available; resolve issues without blocking unrelated development.
-- Verify the PostGIS-backed integration workflow, then implement transactional location batch ingestion and server-side idempotency/acknowledgement.
-- Add authenticated application services and API endpoints around the session repository; implement transactional location batch ingestion and durable idempotent acknowledgements.
+- Complete review and verification of DriverLocationBatchRepository; then implement authenticated application services and HTTP endpoints.
+- Add authenticated application services and API endpoints around the session and batch repositories; implement request-level idempotency mapping, rate limits, and upload retry policy.
 - Implement authenticated location batch ingestion and server-side session revocation.
 - Add Android encrypted local storage or an approved at-rest protection strategy before production use.
 - Add Android/iOS device test matrix for permissions, background, termination, offline, and recovery.
 
 ## Exact next task
-Verify the PostgreSQL/PostGIS dependency graph and live Flyway V1 migration, then implement a small JDBC health/repository slice and integration tests before authenticated location ingestion.
+Review and verify the transactional location batch repository, then add authenticated driver application services and API endpoints with explicit authorization and request validation.
