@@ -75,7 +75,7 @@ CREATE TABLE driver_location_batches (
     ),
     CONSTRAINT ck_location_batches_ack CHECK (acknowledged_through_sequence >= 0),
     CONSTRAINT ck_location_batches_idempotency_key CHECK (length(trim(idempotency_key)) > 0),
-    CONSTRAINT ck_location_batches_hash CHECK (payload_sha256 ~ '^[0-9a-f]{64}
+    CONSTRAINT ck_location_batches_hash CHECK (length(payload_sha256) = 64 AND payload_sha256 ~ '^[0-9a-f]{64}'),
     CONSTRAINT uq_location_batches_idempotency UNIQUE (tracking_session_id, idempotency_key),
     CONSTRAINT uq_location_batches_owner UNIQUE (id, tracking_session_id, driver_id, device_id),
     CONSTRAINT fk_location_batches_session
