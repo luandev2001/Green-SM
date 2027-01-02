@@ -32,7 +32,8 @@ Requirement IDs are stable. Targets marked proposed are not approved SLAs.
 | REQ-025 | Location sequence validation | P0 |
 | REQ-026 | Device and tracking-session management | P0 |
 | REQ-027 | Driver tracking heartbeat | P0 |
-| REQ-028 | Location privacy and retention controls | P0 |\n| REQ-029 | Centralized account management and federated authentication through OIDC, including Google identity brokering | P0 |
+| REQ-028 | Location privacy and retention controls | P0 |
+| REQ-029 | Centralized account management and federated authentication through OIDC, including Google identity brokering | P0 |
 
 ## Non-functional requirements
 | ID | Requirement | Proposed target / note |
@@ -50,7 +51,10 @@ Requirement IDs are stable. Targets marked proposed are not approved SLAs.
 | NFR-011 | Assignment integrity | No duplicate active driver assignment |
 | NFR-012 | Security and privacy | Authentication, authorization, encryption, audit, and retention controls |
 
-## Identity and access constraints\nIdentity and account lifecycle are delegated to a central OIDC Identity Provider. Passenger Web, Admin Web, and Driver Mobile use separate public clients with Authorization Code + PKCE. The backend validates access-token signature, issuer, audience, and timestamps, then enforces allowlisted platform roles. External identity is keyed by issuer and subject; email is not a unique identity key. Google is integrated through the central identity broker rather than directly by each client.\n\n## Location lifecycle constraints
+## Identity and access constraints
+Identity and account lifecycle are delegated to a central OIDC Identity Provider. Passenger Web, Admin Web, and Driver Mobile use separate public clients with Authorization Code + PKCE. The backend validates access-token signature, issuer, audience, and timestamps, then enforces allowlisted platform roles. External identity is keyed by issuer and subject; email is not a unique identity key. Google is integrated through the central identity broker rather than directly by each client.
+
+## Location lifecycle constraints
 Location collection starts only after explicit driver Online action and required permission grants. Android and iOS background execution is subject to OS policy, device settings, battery optimization, suspension, and termination. The platform must expose degraded tracking state rather than promise uninterrupted tracking.
 
 ## Open requirement work
