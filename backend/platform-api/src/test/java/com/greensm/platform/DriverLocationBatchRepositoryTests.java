@@ -163,6 +163,31 @@ class DriverLocationBatchRepositoryTests {
     }
 
     @Test
+    void rejectsSamplesRecordedAfterOfflineTransition() {
+        Fixture fixture = createFixture();
+        assertThat(sessions.endSession(
+                fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
+                "DRIVER_OFFLINE", Duration.ofMinutes(5))).isTrue();
+
+        assertThatThrownBy(() -> batches.ingest(
+                UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
+                "after-offline", List.of(sample(1, 10.75, 106.65))))
+                .isInstanceOf(DriverLocationBatchRepository.InvalidLocationBatchException.class);
+    }
+
+    @Test
+    void rejectsSamplesOlderThanLocalRetentionWindow() {
+        Fixture fixture = createFixture();
+        LocationSample stale = new LocationSample(
+                1, 10.75, 106.65, 5.0f, 2.5f, 90.0f, Instant.now().minus(Duration.ofMinutes(16)));
+
+        assertThatThrownBy(() -> batches.ingest(
+                UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
+                "stale-location", List.of(stale)))
+                .isInstanceOf(DriverLocationBatchRepository.InvalidLocationBatchException.class);
+    }
+
+    @Test
     void rejectsRevokedSessionForNewBatch() {
         Fixture fixture = createFixture();
         sessions.endSession(
