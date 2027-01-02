@@ -85,4 +85,4 @@ Compose file: `infrastructure/docker/docker-compose.yml`.
 The PostgreSQL 18 image volume is mounted at `/var/lib/postgresql`. The local Compose service is development-only and publishes port 5432 by default. Do not expose it publicly.
 
 ## Decision status
-ADR-012 is accepted. PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC are the initial persistence baseline. The migration was applied and verified in Backend CI run 53254250109 against the PostGIS 18-3.7 service. Local developer Compose startup remains to be verified.
+ADR-012 is accepted. PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC are the initial persistence baseline. An earlier V1 revision was applied and verified in Backend CI run 53254250109 against the PostGIS 18-3.7 service. A later integration attempt exposed a malformed hash constraint and duplicated SQL tail in the current file; these were corrected, and the corrected V1 is pending a fresh CI verification. Local developer Compose startup remains to be verified.
