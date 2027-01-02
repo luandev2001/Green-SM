@@ -53,7 +53,8 @@ class OidcResourceServerSecurityTests {
                                 .claim("aud", List.of("greensm-platform-api"))
                                 .claim("preferred_username", "driver-demo")
                                 .claim("email", "driver@example.test")
-                                .claim("realm_access", Map.of("roles", List.of("DRIVER"))))))
+                                .claim("realm_access", Map.of("roles", List.of("DRIVER"))))
+                                .authorities(new KeycloakRealmRoleConverter())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.issuer").value("http://localhost:8180/realms/green-sm"))
                 .andExpect(jsonPath("$.subject").value("keycloak-user-subject"))
@@ -65,15 +66,13 @@ class OidcResourceServerSecurityTests {
     @Test
     void driverRoutesRequireDriverRole() throws Exception {
         mockMvc.perform(get("/api/v1/driver/availability-sessions/current")
-                        .with(jwt().authorities(authority -> List.of(
-                                new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_PASSENGER")
-                        ))))
+                        .with(jwt().jwt(token -> token.claim("realm_access", Map.of("roles", List.of("PASSENGER"))))
+                                .authorities(new KeycloakRealmRoleConverter())))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/v1/driver/availability-sessions/current")
-                        .with(jwt().authorities(authority -> List.of(
-                                new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_DRIVER")
-                        ))))
+                        .with(jwt().jwt(token -> token.claim("realm_access", Map.of("roles", List.of("DRIVER"))))
+                                .authorities(new KeycloakRealmRoleConverter())))
                 .andExpect(status().isNotFound());
     }
 }
