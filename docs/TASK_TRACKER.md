@@ -11,8 +11,8 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires task-specif
 | TASK-020 | Bootstrap Admin Web | DONE | React 19.3.1 / Vite 8.4.5 scaffold; typecheck and production build passed |
 | TASK-021 | Bootstrap React Native Driver App | IN_PROGRESS | RN 0.89.1 shell, generated Android/iOS projects, Codegen spec, and native module registration committed; native build evidence remains outstanding |
 | TASK-022 | Implement native GPS integration boundary | IN_PROGRESS | Android foreground service, iOS Core Location module, native SQLite queues, typed JS bridge, payload validation, and serialized Online/Offline manager implemented; backend authorization/upload and device tests remain |
-| TASK-023 | Initialize database and migrations | TODO | ADR-012 proposes PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC; pending project-owner approval before dependencies, migrations, or Compose are added |
-| TASK-024 | Configure local infrastructure | TODO | Docker Compose baseline depends on database baseline approval |
+| TASK-023 | Initialize database and migrations | IN_PROGRESS | ADR-012 accepted; JDBC/Flyway/PostgreSQL dependencies, V1 schema, datasource config, and local PostGIS Compose added; live migration execution and dependency-tree verification remain |
+| TASK-024 | Configure local infrastructure | IN_PROGRESS | Local PostgreSQL/PostGIS Compose service and .env.example committed; container startup/healthcheck not yet verified |
 | TASK-025 | Configure CI pipeline | IN_PROGRESS | Backend, web, and JS/mobile checks passed previously; native Android/iOS build verification remains tracked but does not block early feature development |
 | TASK-026 | Define API conventions | IN_REVIEW | Proposed API-001 through API-005 cover server-issued availability sessions, local-first Offline, lease heartbeat, idempotent batch ingestion, and durable acknowledgement; auth/security review remains |
 | TASK-027 | Add health checks and observability baseline | IN_PROGRESS | Actuator health/readiness/liveness config committed; metrics/tracing/logging remain |
