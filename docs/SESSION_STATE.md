@@ -39,7 +39,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Verification state
 - Backend CI, Web CI, and earlier Driver Mobile JS checks passed in previous runs.
-- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run 12 passed Maven verify. Backend CI run 53254250109 passed an earlier PostgreSQL/PostGIS migration/schema and driver session persistence baseline. Backend CI run 53255108749 verified the corrected V1 migration but failed 6 batch-ingestion tests because `Instant` was bound directly as a JDBC parameter. This was fixed by binding `Timestamp`; a fresh CI run after commit bd5f5c2 is pending.
+- New native bridge and session manager Jest tests have been committed; latest mobile CI run is pending. Backend CI run 12 passed Maven verify. Backend CI run 53255558833 completed SUCCESS against PostgreSQL 18/PostGIS 3.7: 18 tests passed, 0 failures, 0 errors (6 session persistence, 10 location batch persistence, 2 application context smoke tests). This verifies the corrected V1 migration and the JDBC `Timestamp` parameter binding fix.
 - Android Gradle assembleDebug: NOT VERIFIED in this turn.
 - iOS Simulator Xcode build: NOT VERIFIED in this turn.
 - Physical Android/iOS device behavior: NOT VERIFIED.
@@ -47,7 +47,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Risks and next work
 - Run Driver Mobile typecheck and Jest tests when a runner is available; resolve issues without blocking unrelated development.
-- Re-run PostGIS-backed verification of DriverLocationBatchRepository after the JDBC Timestamp binding fix; then implement authenticated application services and HTTP endpoints.
+- Implement authenticated driver application services and HTTP endpoints after resolving the authentication/token-validation architecture. Persistence foundations for sessions and location batches are verified; no unauthenticated GPS endpoint may be exposed.
 - Add authenticated application services and API endpoints around the session and batch repositories; implement request-level idempotency mapping, rate limits, and upload retry policy.
 - Implement authenticated location batch ingestion and server-side session revocation.
 - Add Android encrypted local storage or an approved at-rest protection strategy before production use.
