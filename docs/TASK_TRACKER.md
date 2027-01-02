@@ -19,10 +19,11 @@ Statuses: TODO, IN_PROGRESS, BLOCKED, IN_REVIEW, DONE. DONE requires task-specif
 | TASK-028 | Add foundation smoke tests | DONE | Backend context-load test, mobile render test/typecheck, and web typecheck/build passed |
 | TASK-029 | Generate and commit Maven Wrapper | DONE | Maven Wrapper 3.4.0 and Maven 3.10.3 committed; wrapper-based verify and checksum lockdown passed |
 | TASK-030 | Complete native location lifecycle and queue hardening | IN_PROGRESS | Android/iOS retention, native queue handling, JS contract validation, and lifecycle tests added; tests/builds/device behavior still require execution evidence |
-| TASK-031 | Implement authenticated location batch ingestion and session revocation | TODO | Requires approved API/database contracts, driver authentication, server-issued tracking sessions, idempotent batch ingestion, and durable acknowledgement semantics |
+| TASK-031 | Implement authenticated location batch ingestion and session revocation | TODO | Requires driver authentication, server-issued tracking sessions, idempotent batch ingestion, and durable acknowledgement semantics |
+| TASK-032 | Implement driver availability session persistence | IN_PROGRESS | JDBC repository supports device registration, server-created active sessions, lease heartbeat with optimistic version, Offline grace, and revocation; PostGIS integration tests are being added |
 
 ## Verification evidence
-- Backend CI run 4: build and tests passed using the committed Maven Wrapper.
+- Backend CI run 4: build and tests passed using the committed Maven Wrapper. Backend CI run 12: Maven verify passed after adding PostgreSQL/Flyway dependencies and V1 migration. A PostGIS-backed integration verification workflow and tests are now being added; latest result pending.
 - Web CI: Node 26.15.0 / npm 11.21.3 checks, npm ci, typecheck, and both Vite production builds passed.
 - Driver Mobile JS CI previously passed exact Node/npm checks, npm ci, TypeScript typecheck, and Jest render test.
 - Native bootstrap workflow generated Android and iOS project scaffolds.
