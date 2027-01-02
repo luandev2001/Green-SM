@@ -116,22 +116,19 @@ class DriverLocationBatchRepositoryTests {
     }
 
     @Test
-    void rejectsSequenceGapAndRollsBackBatchReceiptAndHistory() {
+    void acceptsMonotonicSequenceGapAfterLocalQueueRetention() {
         Fixture fixture = createFixture();
 
-        assertThatThrownBy(() -> batches.ingest(
+        BatchAcknowledgement accepted = batches.ingest(
                 UUID.randomUUID(), fixture.sessionId(), fixture.driverId(), fixture.deviceId(),
-                "gap-batch", List.of(sample(2, 10.76, 106.66))))
-                .isInstanceOf(DriverLocationBatchRepository.InvalidLocationBatchException.class);
+                "retention-gap-batch", List.of(sample(5, 10.76, 106.66)));
 
-        Integer batchCount = jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM driver_location_batches WHERE tracking_session_id = ?",
-                Integer.class, fixture.sessionId());
+        assertThat(accepted.acceptedCount()).isEqualTo(1);
+        assertThat(accepted.acknowledgedThroughSequence()).isEqualTo(5);
         Integer historyCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM driver_location_history WHERE tracking_session_id = ?",
                 Integer.class, fixture.sessionId());
-        assertThat(batchCount).isZero();
-        assertThat(historyCount).isZero();
+        assertThat(historyCount).isEqualTo(1);
     }
 
     @Test
