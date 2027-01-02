@@ -11,6 +11,7 @@ spring:
       minimum-idle: ${DB_POOL_MIN_IDLE:2}
       connection-timeout: 3000
       validation-timeout: 1000
+      initialization-fail-timeout: -1
   flyway:
     enabled: ${DB_MIGRATIONS_ENABLED:false}
     locations: classpath:db/migration
