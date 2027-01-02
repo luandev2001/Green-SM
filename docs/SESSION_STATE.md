@@ -10,7 +10,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - Initial backend architecture: domain-oriented modular monolith.
 - Routing approach: hybrid self-hosted and external provider.
 - Early-development CI policy: continue implementation without waiting for CI to turn green, provided dependency compatibility and code correctness are reviewed. See ENGINEERING_WORKFLOW.md.
-- ADR-012 database baseline is accepted: PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC.
+- ADR-012 database baseline is accepted: PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC.\n- ADR-013 accepted: Keycloak 26.8.4 as central OIDC IdP, Google upstream identity brokering, public clients using Authorization Code + PKCE S256, and Spring Boot OAuth2 Resource Server validating issuer and audience.
 
 ## Repository
 - https://github.com/luandev2001/Green-SM
@@ -27,7 +27,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - Jest tests added for session lifecycle and native bridge validation. Backend integration tests added for PostGIS migration/schema verification and driver availability session persistence invariants.
 - Proposed API-001 through API-005 contracts document server-issued tracking sessions, session leases, heartbeat, local-first Offline, idempotent batch ingestion, and durable acknowledgements.
 - ADR-012 accepted. Added Spring JDBC, Flyway starter, PostgreSQL Flyway module, PostgreSQL JDBC driver, V1 migration for driver/session/location persistence, datasource configuration, local PostGIS Compose service, and root .env.example. Added DriverAvailabilitySessionRepository for device registration, session creation, heartbeat/lease renewal, Offline termination and security revocation. Session creation requires a non-revoked device and ALWAYS/background location permission.
-- docs/ENGINEERING_WORKFLOW.md records the early-development policy that CI does not block continued feature implementation.
+- Keycloak 26.8.4 local Compose service with dedicated PostgreSQL 18 database and imported `green-sm` realm; public Passenger/Admin/Driver clients use PKCE S256 and the API audience scope.\n- Spring Boot OAuth2 Resource Server configuration validates OIDC issuer and `greensm-platform-api` audience; allowlisted Keycloak realm roles map to Spring Security authorities; stateless route guards deny unmatched paths.\n- Added `GET /api/v1/auth/me` and security tests for anonymous access, identity claims, realm-role mapping, and route authorization.\n- docs/IDENTITY_AND_ACCESS.md documents Google identity brokering setup, local bootstrap, client configuration, security boundaries, and production requirements.\n- docs/ENGINEERING_WORKFLOW.md records the early-development policy that CI does not block continued feature implementation.
 
 ## Important boundaries / incomplete work
 - The session object is an application boundary, not cryptographic proof. Backend authentication and server-issued tracking-session authorization are not implemented yet.
@@ -35,7 +35,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 - Android app-private SQLite is not encrypted with SQLCipher. iOS file protection is enabled; Android at-rest encryption and retention/deletion policy need security review.
 - No physical-device test has been performed. OS suspension, process termination, force-quit, vendor battery management, and permission changes remain platform validation work.
 - Android/iOS native build results remain NOT VERIFIED. Early development continues without waiting for CI green per ENGINEERING_WORKFLOW.md.
-- PostgreSQL/PostGIS migration and session persistence tests passed against the PostGIS 18-3.7 CI service. The local developer Compose startup path has not yet been exercised. Redis, Kafka, routing provider, authentication, and business workflows are not implemented.
+- PostgreSQL/PostGIS migration and session/location persistence tests passed against the PostGIS 18-3.7 CI service. The local developer Compose startup path and Keycloak realm import have not yet been exercised. OIDC security code is implemented but the current backend CI run is pending. Google credentials and real provider login are not configured. Redis, Kafka, routing provider, and business workflows are not implemented.
 
 ## Verification state
 - Backend CI, Web CI, and earlier Driver Mobile JS checks passed in previous runs.
@@ -47,7 +47,7 @@ Phase 02 — Project Foundation, Driver Mobile native location capability and ba
 
 ## Risks and next work
 - Run Driver Mobile typecheck and Jest tests when a runner is available; resolve issues without blocking unrelated development.
-- Implement authenticated driver application services and HTTP endpoints after resolving the authentication/token-validation architecture. Persistence foundations for sessions and location batches are verified; no unauthenticated GPS endpoint may be exposed.
+- Run Backend CI for the new OAuth2 Resource Server dependency, Spring Security 7 APIs, OIDC security tests, and existing PostGIS tests. Start local Keycloak and verify realm import and discovery; configure Google credentials manually in Keycloak.\n- Implement authenticated driver application services and HTTP endpoints using the validated JWT subject and server-owned device/session binding. No unauthenticated GPS endpoint may be exposed.
 - Add authenticated application services and API endpoints around the session and batch repositories; implement request-level idempotency mapping, rate limits, and upload retry policy.
 - Implement authenticated location batch ingestion and server-side session revocation.
 - Add Android encrypted local storage or an approved at-rest protection strategy before production use.
