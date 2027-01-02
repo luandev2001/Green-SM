@@ -30,13 +30,13 @@
 - tracking_session_id, sequence, driver_id, device_id, latitude, longitude, geography point, accuracy, speed, heading, recorded_at, received_at.
 - Unique idempotency key (tracking_session_id, sequence).
 - Add a GiST index for geography queries and B-tree indexes for session/time lookups.
-- Sequence gaps are allowed because the mobile queue has bounded retention; values must still increase monotonically within a session.
+- Sequence gaps are allowed because the mobile queue has bounded retention; values must still increase monotonically within each batch and across accepted batches. The client serializes uploads per session so a later batch cannot advance the acknowledgement watermark ahead of an earlier pending batch.
 - Evaluate time partitioning after measured volume and retention requirements are known. Partitioning changes uniqueness design and should not be introduced blindly.
 
 ### driver_location_batches
 - id, tracking_session_id, idempotency_key, payload_sha256, accepted_count, duplicate_count, acknowledged_through_sequence, received_at.
 - Unique (tracking_session_id, idempotency_key).
-- Repeated key with identical payload returns the stored result; repeated key with a different payload is an idempotency conflict.
+- The server calculates a canonical SHA-256 digest from typed sample values. Repeated key with identical payload returns the stored result; repeated key with a different payload is an idempotency conflict.
 - Insert batch receipt and location history in the same transaction so acknowledgement never precedes durable commit.
 
 ## Spatial representation
@@ -69,7 +69,7 @@ The first Flyway migration creates:
 The migration enables PostGIS and stores spatial points as `GEOGRAPHY(POINT, 4326)`. Writers must construct points with longitude first and latitude second:
 `ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography`.
 
-Integrity rules include one ACTIVE session per driver, device ownership through a composite foreign key, unique sequence per tracking session, idempotency key uniqueness per session, coordinate/range checks, and composite batch/session ownership. The API must write the batch receipt and history rows in one transaction before acknowledging a batch.
+Integrity rules include one ACTIVE session per driver, device ownership through a composite foreign key, unique sequence per tracking session, idempotency key uniqueness per session, coordinate/range checks, and composite batch/session ownership. The API must write the batch receipt, history rows, latest-location state, and session sequence watermark in one transaction before acknowledging a batch. The internal repository serializes writes with a per-session row lock and prevents an older session from overwriting a newer session's latest location.
 
 This is an initial schema foundation, not a complete identity model. Driver identity is represented by UUID references until the Identity/Driver domain tables are implemented. Location retention, archival, deletion, partitioning, encryption, and access audit policies remain open and must be decided before production.
 
@@ -85,4 +85,4 @@ Compose file: `infrastructure/docker/docker-compose.yml`.
 The PostgreSQL 18 image volume is mounted at `/var/lib/postgresql`. The local Compose service is development-only and publishes port 5432 by default. Do not expose it publicly.
 
 ## Decision status
-ADR-012 is accepted. PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC are the initial persistence baseline. The migration and local Compose service are committed; execution against a live database remains to be verified.
+ADR-012 is accepted. PostgreSQL 18 + PostGIS 3.7 + Flyway + Spring JDBC are the initial persistence baseline. The migration was applied and verified in Backend CI run 53254250109 against the PostGIS 18-3.7 service. Local developer Compose startup remains to be verified.
