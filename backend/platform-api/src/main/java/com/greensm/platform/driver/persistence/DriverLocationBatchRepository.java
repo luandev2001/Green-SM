@@ -59,7 +59,7 @@ public class DriverLocationBatchRepository {
 
         Map<String, Object> session = jdbc.queryForMap("""
                 SELECT status, end_reason, lease_expires_at, offline_upload_grace_until,
-                       last_accepted_sequence, started_at
+                       last_accepted_sequence, started_at, ended_at
                 FROM driver_availability_sessions
                 WHERE id = :sessionId
                   AND driver_id = :driverId
@@ -110,8 +110,16 @@ public class DriverLocationBatchRepository {
         int duplicates = 0;
         Set<Long> batchSequences = new HashSet<>();
         long previousBatchSequence = 0;
+        Instant sessionStartedAt = toInstant(session.get("started_at"));
+        Instant sessionEndedAt = session.get("ended_at") == null ? null : toInstant(session.get("ended_at"));
         for (LocationSample sample : samples) {
             validateSample(sample);
+            if (sample.recordedAt().isBefore(sessionStartedAt)
+                    || sample.recordedAt().isBefore(now.minusSeconds(900))
+                    || sample.recordedAt().isAfter(now.plusSeconds(120))
+                    || (sessionEndedAt != null && sample.recordedAt().isAfter(sessionEndedAt))) {
+                throw new InvalidLocationBatchException("Location sample timestamp is outside the authorized session window");
+            }
             if (!batchSequences.add(sample.sequence())) {
                 throw new InvalidLocationBatchException("A batch cannot contain duplicate sequence numbers");
             }
